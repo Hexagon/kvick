@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.4
+
 - On-device model: the settings show why it is unavailable (ML Kit's status or AICore's error), with *Check again* and
   a link to AICore. The release build keeps ML Kit GenAI whole, so R8 cannot break it.
 

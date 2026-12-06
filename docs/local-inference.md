@@ -34,7 +34,7 @@ läge för samma inmatning.
 ## 2. Föreslå en ny regel
 
 1. Du skriver något som ingen regel matchar, till exempel `so compose state`.
-2. Raden *Make a rule for "so compose state"* visas, men bara om modellen finns och är påslagen.
+2. Raden *Make a rule for "so compose state"* visas. Utan modell öppnar den ett utkast i stället (se nedan).
 3. Modellen får en prompt med syntaxen, ett exempel, och listan över triggers som redan är tagna.
 4. `RuleCheck.check` verifierar svaret:
    - Det är giltig TOML med **exakt en** regel. Paket, alias och defaults är inte tillåtna.
@@ -83,5 +83,16 @@ Google. Den innehåller inte dina kommandon. F-Droid-bygget innehåller ingen Go
 
 ## Stänga av
 
-*Settings → On-device model → Use the on-device model.* Utan modellen gäller alltid den bästa träffen, och raden
-*Make a rule* visas inte.
+*Settings → On-device model → Use the on-device model.* Utan modellen gäller alltid den bästa träffen.
+
+## Utan modell (reservläge)
+
+Raden *Make a rule* visas även utan modell, till exempel på telefoner utan Gemini Nano eller i `foss`-bygget. Den
+öppnar då dina regler i inställningarna med ett utkast sist (`Shortcut.draft`):
+
+- ett ord ger ett alias,
+- flera ord ger en regel med första ordet som trigger, en platshållarlänk och ett exempel.
+
+Är triggern tagen, får utkastet ett ledigt namn (`t2`). Inget sparas förrän du ändrar länken och trycker *Save*.
+`add <app> as <namn>` fungerar alltid utan modell, och webbsöket finns alltid sist i listan och öppnas i din
+standardwebbläsare.

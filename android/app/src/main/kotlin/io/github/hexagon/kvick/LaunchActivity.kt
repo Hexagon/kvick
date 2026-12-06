@@ -53,6 +53,7 @@ import androidx.lifecycle.lifecycleScope
 import io.github.hexagon.kvick.core.Assist
 import io.github.hexagon.kvick.core.Candidate
 import io.github.hexagon.kvick.core.RuleCheck
+import io.github.hexagon.kvick.core.Shortcut
 import io.github.hexagon.kvick.core.Target
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +83,12 @@ class LaunchActivity : ComponentActivity() {
                     store = store,
                     initial = initial,
                     onRun = ::run,
-                    onSettings = { startActivity(Intent(this, SettingsActivity::class.java)); finish() },
+                    onSettings = { draft ->
+                        val i = Intent(this, SettingsActivity::class.java)
+                        if (draft != null) i.putExtra(SettingsActivity.EXTRA_RULES_DRAFT, draft)
+                        startActivity(i)
+                        finish()
+                    },
                     onDismiss = ::finishAndRemoveTask,
                 )
             }
@@ -122,7 +128,8 @@ private fun Launcher(
     store: Store,
     initial: String,
     onRun: (String, Candidate) -> Unit,
-    onSettings: () -> Unit,
+    /** Opens the settings; with the rules text plus a draft rule, for "Make a rule" without a model. */
+    onSettings: (String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -166,6 +173,10 @@ private fun Launcher(
 
     /** "Make a rule": a shortcut in the user's own words becomes `add … as …` in the box; otherwise a rule. */
     fun proposeRule() {
+        if (!modelReady) {
+            val engine = store.engine()
+            return onSettings(Shortcut.draft(text, store.readRules(), engine.rules, store.registry))
+        }
         thinking = true
         scope.launch {
             val engine = store.engine()
@@ -183,7 +194,7 @@ private fun Launcher(
     }
 
     val makeRuleTitle = stringResource(R.string.make_rule, text)
-    val makeRuleSub = stringResource(R.string.make_rule_sub)
+    val makeRuleSub = stringResource(if (modelReady) R.string.make_rule_sub else R.string.make_rule_draft_sub)
     val noRuleMatched = text.isNotBlank() && results.all { it.source == Candidate.Source.SEARCH || it.source == Candidate.Source.HISTORY }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -245,7 +256,7 @@ private fun Launcher(
                 // The best match is nearest the input, where the thumb is.
                 LazyColumn(reverseLayout = true, modifier = Modifier.fillMaxWidth()) {
                     itemsIndexed(results) { i, c -> ResultRow(c, first = i == 0) { runOrAdd(c) } }
-                    if (modelReady && noRuleMatched && proposal == null) {
+                    if (noRuleMatched && proposal == null) {
                         item {
                             ResultRow(
                                 Candidate(makeRuleTitle, makeRuleSub, results.first().target, 0.0),
@@ -276,7 +287,7 @@ private fun Launcher(
                             unfocusedIndicatorColor = Color.Transparent,
                         ),
                     )
-                    TextButton(onClick = onSettings) { Text("⚙", style = MaterialTheme.typography.titleLarge) }
+                    TextButton(onClick = { onSettings(null) }) { Text("⚙", style = MaterialTheme.typography.titleLarge) }
                 }
             }
         }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -70,6 +71,7 @@ class SettingsActivity : ComponentActivity() {
                         assistant = assistant.value,
                         openAssistantSettings = ::openAssistantSettings,
                         addTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::addTile else null,
+                        draft = intent.getStringExtra(EXTRA_RULES_DRAFT),
                         tryIt = { startActivity(Intent(this, LaunchActivity::class.java).setAction(ACTION_TRY)); finish() },
                     )
                 }
@@ -101,6 +103,9 @@ class SettingsActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_TRY = "io.github.hexagon.kvick.TRY"
+
+        /** The user's rules.toml with a draft added ("Make a rule" without a model): shown, saved only on Save. */
+        const val EXTRA_RULES_DRAFT = "io.github.hexagon.kvick.RULES_DRAFT"
     }
 }
 
@@ -110,6 +115,7 @@ private fun SettingsScreen(
     assistant: Boolean,
     openAssistantSettings: () -> Unit,
     addTile: (() -> Unit)?,
+    draft: String?,
     tryIt: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -119,8 +125,11 @@ private fun SettingsScreen(
     var owner by remember { mutableStateOf(store.settings.githubOwner) }
     var indexOwners by remember { mutableStateOf(store.settings.indexOwners.joinToString(", ")) }
     var indexState by remember { mutableStateOf(indexSummary(store.index)) }
-    var rules by remember { mutableStateOf(store.readRules()) }
-    var rulesState by remember { mutableStateOf<String?>(null) }
+    var rules by remember { mutableStateOf(draft ?: store.readRules()) }
+    val draftNote = stringResource(R.string.rules_draft)
+    var rulesState by remember { mutableStateOf(if (draft != null) draftNote else null) }
+    val rulesView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    if (draft != null) androidx.compose.runtime.LaunchedEffect(Unit) { rulesView.bringIntoView() }
     var cleared by remember { mutableIntStateOf(0) }
 
     fun saveGithub() {
@@ -185,7 +194,8 @@ private fun SettingsScreen(
         OutlinedTextField(
             rules,
             { rules = it; rulesState = null },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp)
+                .bringIntoViewRequester(rulesView),
             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
         )
         rulesState?.let { Text(it, color = if (it == "✓") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }

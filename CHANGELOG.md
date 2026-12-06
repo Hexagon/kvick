@@ -8,6 +8,8 @@
   Links and commands work too: `add news.ycombinator.com as hn`. Default triggers and names in use are refused.
 - With the on-device model, "Make a rule" also understands shortcuts in your own words ("make j open my ssh app") and
   rewrites them as `add … as …` for you to confirm.
+- Without an on-device model, "Make a rule" opens your rules with a draft rule (or alias) to fill in; nothing is
+  saved until you tap Save.
 - A home screen search bar (widget), to use in place of the phone's own; a button in the settings adds it.
 - The settings recommend one way to open Kvick: the assistant gesture, or the search bar, or the Samsung side key.
 

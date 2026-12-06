@@ -63,5 +63,13 @@ class ShortcutTest {
         assertNull(Assist.rewriteShortcut({ null }, "x", apps))
     }
 
+    @Test fun draftParsesAndAvoidsTakenTriggers() {
+        val rules = engine().rules
+        val d = RuleSet.parse(Shortcut.draft("so compose state", Store_TEMPLATE, rules, registry))
+        assertEquals("so", d.rule.single().trigger)
+        assertEquals("t2", RuleSet.parse(Shortcut.draft("t whatever", "", rules, registry)).rule.single().trigger)
+        assertEquals("https://", RuleSet.parse(Shortcut.draft("juice", Store_TEMPLATE, rules, registry)).alias["juice"])
+    }
+
     private val Store_TEMPLATE = "# Your own rules.\n\n[alias]\n# cr = \"https://github.com/hexagon/croner\"\n"
 }

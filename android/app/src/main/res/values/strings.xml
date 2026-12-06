@@ -37,6 +37,7 @@
 
     <string name="rules_title">Your rules</string>
     <string name="rules_text">Your own rules.toml. A trigger you define here replaces the default one on this device. The default triggers are below.</string>
+    <string name="rules_draft">A draft rule is at the end. Change its link, then tap Save; leave without saving to drop it.</string>
     <string name="rules_save">Save</string>
     <string name="rules_help">Syntax</string>
     <string name="default_triggers">Default triggers:</string>
@@ -45,6 +46,7 @@
     <string name="make_rule">Make a rule for “%1$s”</string>
     <string name="make_rule_sub">The on-device model writes one; you see it before it is added.</string>
     <string name="alias_added">Added: %1$s opens %2$s</string>
+    <string name="make_rule_draft_sub">Opens your rules with a draft to fill in. Nothing is saved until you tap Save.</string>
     <string name="proposal_title">Suggested rule</string>
     <string name="proposal_result">Your command will open: %1$s</string>
     <string name="proposal_accept">Add to my rules</string>

@@ -86,6 +86,34 @@ object Shortcut {
         return rules.trimEnd() + "\n\n[alias]\n" + entry.joinToString("\n") + "\n"
     }
 
+    /**
+     * Without an on-device model, "Make a rule" opens the user's rules with a draft to fill in: for one word an alias,
+     * otherwise a rule with the first word as the trigger. The link is a placeholder; nothing is saved until the user
+     * edits and saves. A trigger that is taken gets a free name, so the draft never shadows a default.
+     */
+    fun draft(input: String, rulesText: String, rules: RuleSet, registry: Registry?): String {
+        val words = input.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val first = words.firstOrNull()?.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.orEmpty().ifEmpty { "my" }
+        var name = first
+        var n = 2
+        while (problem(name, rules, registry) != null) name = "$first${n++}"
+        if (words.size <= 1) {
+            return addAlias(rulesText, name, "https://", "Draft from Kvick: put the link $name should open between the quotes, then Save.")
+        }
+        val example = (listOf(name) + words.drop(1)).joinToString(" ")
+        return rulesText.trimEnd() + """
+            |
+            |
+            |# Draft from Kvick for "${input.trim()}": change the link in open (and in the example), then Save.
+            |# {q|join:+} is the rest of the words, joined with +.
+            |[[rule]]
+            |trigger = "$name"
+            |args = "q..."
+            |open = "https://example.com/search?q={q|join:+}"
+            |examples = [{ input = "$example", open = "https://example.com/search?q=${words.drop(1).joinToString("+")}" }]
+            |""".trimMargin()
+    }
+
     /** How well what is typed names an app, 0 to 1: words as prefixes of the label's words, or of the label run together. */
     fun appScore(text: String, label: String): Double {
         val words = text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }

@@ -6,7 +6,7 @@ Kvick består av tre repon. Det här är huvudrepot.
 |---|---|---|
 | **Hexagon/kvick** | Monorepo: `core/` + `android/` (senare `desktop/`, `browser/`) | `../kvick` |
 | [Hexagon/kvick-rules](https://github.com/Hexagon/kvick-rules) | Regelpaket (`packs/*.toml`) som appen importerar | `../kvick-rules` |
-| [Hexagon/kvick-site](https://github.com/Hexagon/kvick-site) | Webbplats + playground (ombryt), använder `core` byggd till JS | `../kvick-site` |
+| [Hexagon/kvick-site](https://github.com/Hexagon/kvick-site) | kvick.56k.guru (ombryt). Sammanfattar planen och roadmapen på engelska. | `../kvick-site` |
 
 ## Regler
 
@@ -27,5 +27,7 @@ Kvick består av tre repon. Det här är huvudrepot.
   repo-indexet.
 - Kör kontrollerna (`./gradlew check` när koden finns) innan du säger att något
   är klart, och redovisa utfallet som det blev.
+- Ändras funktioner, syntax eller roadmap i `docs/plan/` eller `ROADMAP.md`, uppdatera motsvarande sida i
+  kvick-site (se tabellen i dess AGENTS.md) eller skapa en issue där.
 - Planerat arbete finns i [ROADMAP.md](ROADMAP.md). Bocka av eller uppdatera
   punkterna i samma ändring.

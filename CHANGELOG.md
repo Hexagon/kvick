@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `sms 0701234567 on my way` opens the messaging app with the text written, `call 0701234567` the phone app with
+  the number (you press send or call). New placeholder `{n:phone}` for rules.
+
 - A typed link opens in the default browser (or the app that takes it): `example.com/x`, `https://…`,
   `localhost:8080`. It comes first in the list.
 

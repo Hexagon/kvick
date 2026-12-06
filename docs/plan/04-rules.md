@@ -45,6 +45,12 @@ trigger = "t"
 pattern = "{duration}"                  # t 10m, t 1h30
 action  = "timer"
 
+# sms 0701234567 hej: {n:phone} är ett nummer (+46…, 070-…), inte ett ord
+[[rule]]
+trigger = "sms"
+pattern = "{number:phone} {message...}"
+open    = "sms:{number}?body={message|join:%20}"
+
 # Telefonens inställningar: s, s hotspot, s bt, s <app> (appinfo)
 [[rule]]
 trigger = "s"

@@ -63,7 +63,7 @@ class Pattern(val source: String) {
 }
 
 data class Placeholder(val name: String, val type: Type) {
-    enum class Type { WORD, REST, INT, DURATION, TIME }
+    enum class Type { WORD, REST, INT, DURATION, TIME, PHONE }
 
     val regex: String
         get() = when (type) {
@@ -72,10 +72,14 @@ data class Placeholder(val name: String, val type: Type) {
             Type.INT -> "(\\d+)"
             Type.DURATION -> "(${Duration.REGEX})"
             Type.TIME -> "(${ClockTime.REGEX})"
+            Type.PHONE -> "($PHONE_REGEX)"
         }
 
     companion object {
         private val NAME = Regex("[A-Za-z_][A-Za-z0-9_]*")
+
+        /** A phone number as one word: `0701234567`, `+46701234567`, `070-123 45 67` written `070-1234567`. */
+        const val PHONE_REGEX = "\\+?[0-9][0-9-]{1,18}[0-9]"
 
         fun parse(spec: String, pattern: String): Placeholder {
             val s = spec.trim()
@@ -86,6 +90,7 @@ data class Placeholder(val name: String, val type: Type) {
                 s == "duration" -> s to Type.DURATION
                 s.endsWith(":time") -> s.removeSuffix(":time") to Type.TIME
                 s == "time" -> s to Type.TIME
+                s.endsWith(":phone") -> s.removeSuffix(":phone") to Type.PHONE
                 else -> s to Type.WORD
             }
             if (!NAME.matches(name)) throw RulesException("Bad placeholder '{$spec}' in pattern '$pattern'")

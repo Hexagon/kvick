@@ -24,7 +24,7 @@ När en punkt är klar, bocka av den här i samma ändring.
 ## Fas 2 – Bredd
 - [x] Timer, karta
 - [x] Alarm (`a 7:30`)
-- [ ] Ring, sms
+- [x] Ring, sms till nummer (`call`, `sms`, regler med `{n:phone}`). Kontakter kräver `READ_CONTACTS`: fråga först.
 - [ ] Inline-svar: kalkylator, enhetsomvandling
 - [x] Widget (sökfält på hemskärmen), `PROCESS_TEXT`, dela till Kvick
 - [x] Sök bland installerade appar, genvägar med `add <app> as <namn>`

@@ -1,0 +1,146 @@
+package io.github.hexagon.kvick.core
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class KvickTest {
+    private val rules = """
+        [defaults]
+        github_owner = "hexagon"
+
+        [alias]
+        cr = "https://github.com/hexagon/croner"
+
+        [[rule]]
+        trigger = "gh"
+        args = "repo..."
+        resolve = "github_repo"
+        open = "https://github.com/{repo}"
+
+        [[rule]]
+        trigger = "gh"
+        pattern = "{repo...} #{n:int}"
+        resolve = "github_repo"
+        open = "https://github.com/{repo}/issues/{n}"
+
+        [[rule]]
+        trigger = "q"
+        args = "q..."
+        open = "https://example.com/?q={q|join:+}"
+
+        [[rule]]
+        trigger = "t"
+        pattern = "{duration}"
+        action = "timer"
+    """.trimIndent()
+
+    private val index = listOf(
+        Repo("hexagon", "croner"), Repo("hexagon", "croner-py"), Repo("hexagon", "croner-rust"),
+        Repo("hexagon", "ombryt"), Repo("hexagon", "kvick"), Repo("hexagon", "kvick-rules"),
+    )
+
+    private fun engine(idx: List<Repo> = index) =
+        Kvick(RuleSet.of(rules), mapOf("github_repo" to GithubRepoResolver { idx }))
+
+    private fun Kvick.topUri(input: String, now: Long = 0) = (top(input, now)?.target as? Target.Open)?.uri
+
+    @Test fun alias() = assertEquals("https://github.com/hexagon/croner", engine().topUri("cr"))
+
+    @Test fun repoFromIndex() {
+        assertEquals("https://github.com/hexagon/croner", engine().topUri("gh croner"))
+        assertEquals("https://github.com/hexagon/croner-py", engine().topUri("gh croner py"))
+        assertEquals("https://github.com/hexagon/croner-py", engine().topUri("gh cr p"))
+        assertEquals("https://github.com/hexagon/kvick-rules", engine().topUri("gh kvick rules"))
+    }
+
+    @Test fun repoWithoutIndexIsGuessed() =
+        assertEquals("https://github.com/hexagon/croner-py", engine(emptyList()).topUri("gh croner py"))
+
+    @Test fun fullName() = assertEquals("https://github.com/denoland/deno", engine().topUri("gh denoland/deno"))
+
+    @Test fun moreSpecificPatternWins() =
+        assertEquals("https://github.com/hexagon/croner/issues/42", engine().topUri("gh croner #42"))
+
+    @Test fun encodesWords() =
+        assertEquals("https://example.com/?q=r%C3%A4ksm%C3%B6rg%C3%A5s+%26+co", engine().topUri("q räksmörgås & co"))
+
+    @Test fun timer() {
+        val t = engine().top("t 1h30", 0)?.target
+        assertEquals(Target.Timer(5400), t)
+    }
+
+    @Test fun durations() {
+        assertEquals(600, Duration.seconds("10m"))
+        assertEquals(600, Duration.seconds("10"))
+        assertEquals(90, Duration.seconds("90s"))
+        assertEquals(150, Duration.seconds("2m30"))
+        assertEquals(5400, Duration.seconds("1h30m"))
+        assertNull(Duration.seconds("abc"))
+    }
+
+    @Test fun webSearchIsLast() {
+        val all = engine().suggest("something unknown", 0)
+        assertTrue(all.last().title.startsWith("Search the web"))
+        assertEquals("https://www.google.com/search?q=something+unknown", (all.last().target as Target.Open).uri)
+    }
+
+    @Test fun learnsFromUse() {
+        var k = engine()
+        val now = 1_000_000L
+        // The user types "gh cro" and picks croner-rust, several times.
+        val rust = k.suggest("gh cro", now).first { it.title == "hexagon/croner-rust" }
+        repeat(3) { k = k.record("gh cro", rust, now) }
+        assertEquals("https://github.com/hexagon/croner-rust", k.topUri("gh cro", now))
+        // And it is found from history by a prefix of what was typed.
+        assertEquals("https://github.com/hexagon/croner-rust", k.topUri("gh c", now))
+    }
+
+    @Test fun ownerAndName() {
+        assertEquals("https://github.com/hexagon/croner", engine().topUri("gh hexagon croner"))
+        assertEquals("https://github.com/hexagon/croner", engine().topUri("gh h c"))
+    }
+
+    @Test fun abbreviatesWhatWasTypedBefore() {
+        // Not in the index: picked once as the second result, then `gh d d` is enough.
+        var k = engine(emptyList())
+        val now = 1_000_000L
+        val deno = k.suggest("gh denoland deno", now).first { it.title == "denoland/deno" }
+        k = k.record("gh denoland deno", deno, now)
+        assertEquals("https://github.com/denoland/deno", k.topUri("gh denoland deno", now))
+        assertEquals("https://github.com/denoland/deno", k.topUri("gh d d", now))
+        assertEquals("https://github.com/denoland/deno", k.topUri("gh den", now))
+    }
+
+    @Test fun userTriggerReplacesPackTrigger() {
+        val pack = "[[rule]]\ntrigger = \"gh\"\nargs = \"r\"\nopen = \"https://github.com/{r}\"\n" +
+            "[[rule]]\ntrigger = \"npm\"\nargs = \"p\"\nopen = \"https://www.npmjs.com/package/{p}\"\n"
+        val user = "[[rule]]\ntrigger = \"gh\"\nargs = \"r\"\nopen = \"https://git.example.com/{r}\"\n"
+        val k = Kvick(RuleSet.layered(listOf(pack), user))
+        assertEquals("https://git.example.com/x", k.topUri("gh x"))
+        assertEquals(1, k.suggest("gh x", 0).count { it.title.contains("github.com") || it.title.contains("example.com") })
+        assertEquals("https://www.npmjs.com/package/croner", k.topUri("npm croner"))
+    }
+
+    @Test fun emptyInputShowsRecent() {
+        var k = engine()
+        val c = k.top("gh ombryt", 0)!!
+        k = k.record("gh ombryt", c, 0)
+        assertEquals(c.target, k.suggest("", 0).first().target)
+    }
+
+    @Test fun badRules() {
+        assertFailsWith<RulesException> { RuleSet.parse("[[rule]]\ntrigger = \"x\"\n") }
+        assertFailsWith<RulesException> { RuleSet.parse("[[rule]]\ntrigger = \"x\"\npattern = \"{a\"\nopen = \"u\"\n") }
+        assertFailsWith<RulesException> { RuleSet.parse("[[rule]]\ntrigger = \"x\"\naction = \"explode\"\n") }
+        assertFailsWith<RulesException> { RuleSet.parse("not toml at all = = =") }
+    }
+
+    @Test fun fuzzy() {
+        assertEquals(1.0, Fuzzy.score(listOf("croner", "py"), "croner-py"))
+        assertTrue(Fuzzy.score(listOf("cr", "p"), "croner-py") > Fuzzy.score(listOf("cr"), "croner-py") - 0.5)
+        assertEquals(0.0, Fuzzy.score(listOf("py", "croner"), "croner-py"))
+    }
+}

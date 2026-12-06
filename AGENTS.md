@@ -25,8 +25,11 @@ Kvick består av tre repon. Det här är huvudrepot.
 - Ingen data får lämna enheten utan att användaren uttryckligen valt det.
   Det enda undantaget är anrop som är regelns syfte, som GitHub API-anrop för
   repo-indexet.
-- Kör kontrollerna (`./gradlew check` när koden finns) innan du säger att något
-  är klart, och redovisa utfallet som det blev.
+- Kör `./gradlew :core:jvmTest :core:compileKotlinJs :android:app:lintPlayDebug :android:app:lintFossDebug
+  :android:app:assemblePlayDebug` innan du säger att något är klart, och redovisa utfallet som det blev.
+- `rules/` är en kopia av kvick-rules. Ändra den aldrig för hand, kör `scripts/sync-rules.sh`.
+- Modellen får bara användas som [docs/local-inference.md](docs/local-inference.md) beskriver. Nya
+  användningar kräver att dokumentet uppdateras och att användaren frågas. `foss` får inte få Google-beroenden.
 - Ändras funktioner, syntax eller roadmap i `docs/plan/` eller `ROADMAP.md`, uppdatera motsvarande sida i
   kvick-site (se tabellen i dess AGENTS.md) eller skapa en issue där.
 - Planerat arbete finns i [ROADMAP.md](ROADMAP.md). Bocka av eller uppdatera

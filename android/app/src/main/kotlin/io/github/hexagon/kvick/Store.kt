@@ -1,0 +1,172 @@
+package io.github.hexagon.kvick
+
+import android.content.Context
+import io.github.hexagon.kvick.core.GithubRepoResolver
+import io.github.hexagon.kvick.core.Kvick
+import io.github.hexagon.kvick.core.Registry
+import io.github.hexagon.kvick.core.Repo
+import io.github.hexagon.kvick.core.RuleSet
+import io.github.hexagon.kvick.core.RulesException
+import io.github.hexagon.kvick.core.RulesFile
+import io.github.hexagon.kvick.core.Usage
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.File
+
+@Serializable
+data class Settings(
+    /** Used for `gh croner` → `<owner>/croner`. */
+    val githubOwner: String = "",
+    /** Owners whose repositories are indexed, so `gh cr p` finds `croner-py`. */
+    val indexOwners: List<String> = emptyList(),
+    val onboarded: Boolean = false,
+    /** Use the on-device model when results are too close to call, and to suggest rules. */
+    val useModel: Boolean = true,
+)
+
+@Serializable
+data class RepoIndex(val updated: Long = 0, val repos: List<IndexedRepo> = emptyList())
+
+@Serializable
+data class IndexedRepo(val owner: String, val name: String, val description: String? = null)
+
+/**
+ * Everything Kvick keeps on the device, in the app's private files: settings, the user's rules.toml, the usage
+ * history and the repository index. Nothing here leaves the device.
+ *
+ * The engine is built once per process and kept, so opening Kvick again is instant.
+ */
+class Store private constructor(private val context: Context) {
+    private val dir = context.filesDir
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+    private val settingsFile = File(dir, "settings.json")
+    private val rulesFile = File(dir, "rules.toml")
+    private val usageFile = File(dir, "usage.json")
+    private val indexFile = File(dir, "repo-index.json")
+
+    var settings: Settings = read(settingsFile) ?: Settings()
+        private set
+    var index: RepoIndex = read(indexFile) ?: RepoIndex()
+        private set
+    private var usage: Usage = read(usageFile) ?: Usage()
+
+    /** The problem with the user's rules.toml, if it does not parse; the defaults are used meanwhile. */
+    var rulesError: String? = null
+        private set
+
+    private val packs: List<RulesFile> by lazy {
+        val names = context.assets.list("packs").orEmpty().filter { it.endsWith(".toml") }.sorted()
+        names.map { RuleSet.parse(context.assets.open("packs/$it").bufferedReader().readText()) }
+    }
+
+    val registry: Registry by lazy {
+        Registry.parse(context.assets.open("triggers.toml").bufferedReader().readText())
+    }
+
+    @Volatile private var engine: Kvick? = null
+
+    fun engine(): Kvick = engine ?: build().also { engine = it }
+
+    private fun build(): Kvick {
+        val fromSettings = RulesFile(
+            defaults = buildMap { if (settings.githubOwner.isNotBlank()) put("github_owner", settings.githubOwner.trim()) },
+        )
+        val user = try {
+            rulesError = null
+            readRules().takeIf { it.isNotBlank() }?.let { RuleSet.parse(it) }
+        } catch (e: RulesException) {
+            rulesError = e.message
+            null
+        }
+        val repos = index.repos.map { Repo(it.owner, it.name, it.description) }
+        return Kvick(
+            RuleSet(packs, listOfNotNull(fromSettings, user)),
+            mapOf("github_repo" to GithubRepoResolver { repos }),
+            usage,
+        )
+    }
+
+    fun readRules(): String = if (rulesFile.exists()) rulesFile.readText() else TEMPLATE
+
+    /** Saves the user's rules if they parse; returns the error otherwise. */
+    fun saveRules(text: String): String? {
+        try {
+            if (text.isNotBlank()) RuleSet.parse(text)
+        } catch (e: RulesException) {
+            return e.message
+        }
+        rulesFile.writeText(text)
+        engine = null
+        return null
+    }
+
+    /** Adds a rule the user accepted (after RuleCheck) to the end of their rules.toml. */
+    fun appendRule(toml: String): String? {
+        val current = readRules().trimEnd()
+        return saveRules("$current\n\n# Added by Kvick from the command line, ${java.time.LocalDate.now()}\n${toml.trim()}\n")
+    }
+
+    fun saveSettings(s: Settings) {
+        settings = s
+        write(settingsFile, s)
+        engine = null
+    }
+
+    fun saveIndex(i: RepoIndex) {
+        index = i
+        write(indexFile, i)
+        engine = null
+    }
+
+    /** Records a run, so the engine learns from it. Writes a small file: call it off the main thread. */
+    fun record(engine: Kvick, input: String, candidate: io.github.hexagon.kvick.core.Candidate, now: Long) {
+        val next = engine.record(input, candidate, now)
+        this.engine = next
+        usage = next.usage
+        write(usageFile, usage)
+    }
+
+    fun clearHistory() {
+        usage = Usage()
+        write(usageFile, usage)
+        engine = null
+    }
+
+    val packTriggers: List<Pair<String, String>>
+        get() = packs.flatMap { p -> p.rule.map { it.trigger to (it.description ?: "") } }
+
+    private inline fun <reified T> read(f: File): T? = try {
+        if (f.exists()) json.decodeFromString<T>(f.readText()) else null
+    } catch (_: Exception) {
+        null
+    }
+
+    private inline fun <reified T> write(f: File, value: T) {
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        tmp.writeText(json.encodeToString(value))
+        tmp.renameTo(f)
+    }
+
+    companion object {
+        // Holds the application context only, which lives as long as the process.
+        @android.annotation.SuppressLint("StaticFieldLeak")
+        @Volatile private var instance: Store? = null
+
+        fun get(context: Context): Store =
+            instance ?: synchronized(this) { instance ?: Store(context.applicationContext).also { instance = it } }
+
+        val TEMPLATE = """
+            |# Your own rules. They win over the default packs: a trigger defined here replaces the default rules
+            |# for that trigger on this device. Syntax: https://kvick.56k.guru/rules/
+            |
+            |[alias]
+            |# cr = "https://github.com/hexagon/croner"
+            |
+            |# [[rule]]
+            |# trigger = "so"
+            |# args = "q..."
+            |# open = "https://stackoverflow.com/search?q={q|join:+}"
+            |""".trimMargin()
+    }
+}

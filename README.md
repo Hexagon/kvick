@@ -7,8 +7,8 @@ Kvick snabbstartar saker med korta kommandon: `gh croner py` öppnar
 tolkar allt lokalt. En språkmodell på enheten tar bara de fall som reglerna
 inte klarar.
 
-**Status:** planering. Fokus ligger helt på Android-appen. Windows, Linux och
-ett Chrome/Edge-tillägg kommer senare i samma repo.
+**Status:** första versionen av Android-appen är byggd men inte släppt. Fokus ligger helt på Android. Windows,
+Linux och ett Chrome/Edge-tillägg kommer senare i samma repo.
 
 ## Repon
 
@@ -31,8 +31,23 @@ ett Chrome/Edge-tillägg kommer senare i samma repo.
 | [docs/plan/06-naming-license.md](docs/plan/06-naming-license.md) | Namn, repon och licens |
 | [docs/plan/07-publishing.md](docs/plan/07-publishing.md) | Publicering: Play, F-Droid, Obtainium |
 | [docs/plan/08-speculation.md](docs/plan/08-speculation.md) | Fria idéer |
+| [docs/plan/09-windows.md](docs/plan/09-windows.md) | Windows och Linux (senare) |
+| [docs/local-inference.md](docs/local-inference.md) | **Hur den lokala modellen används** |
 
 Webbplatsplanen ligger i [kvick-site/docs/PLAN.md](https://github.com/Hexagon/kvick-site/blob/main/docs/PLAN.md).
+
+## Bygga
+
+Kräver JDK 21 och Android SDK (`local.properties` med `sdk.dir`, eller `ANDROID_HOME`).
+
+```sh
+./gradlew :core:jvmTest                          # motorn, och alla exempel i rules/packs
+./gradlew :android:app:assemblePlayDebug         # med Gemini Nano (ML Kit)
+./gradlew :android:app:assembleFossDebug         # utan Google-kod (F-Droid)
+scripts/sync-rules.sh                            # hämta paketen från kvick-rules
+```
+
+Release: tagga `vX.Y.Z` (se [07-publishing.md](docs/plan/07-publishing.md)).
 
 ## Licens
 

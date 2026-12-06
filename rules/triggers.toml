@@ -1,0 +1,54 @@
+# The registry of default triggers: the first word of a command.
+#
+# APPEND ONLY. Once a trigger is here, it is never removed, never moved to another pack and never given another
+# meaning, so a command that works today works the same way in every later version. scripts/check.py enforces this
+# against the base branch in CI, and CODEOWNERS requires the maintainer's review for this file.
+#
+# A user can still make a trigger mean something else on their own device, in their own rules.toml.
+#
+# `retired = true` takes a trigger out of the packs without freeing it: it stays reserved.
+
+[triggers.gh]
+pack = "github"
+meaning = "GitHub: repositories, issues, pull requests, CI"
+since = "2026-12-06"
+
+[triggers.npm]
+pack = "dev-docs"
+meaning = "A package on npm"
+since = "2026-12-06"
+
+[triggers.jsr]
+pack = "dev-docs"
+meaning = "A package on JSR"
+since = "2026-12-06"
+
+[triggers.crate]
+pack = "dev-docs"
+meaning = "A crate on crates.io"
+since = "2026-12-06"
+
+[triggers.mdn]
+pack = "dev-docs"
+meaning = "Search MDN Web Docs"
+since = "2026-12-06"
+
+[triggers.t]
+pack = "everyday"
+meaning = "Start a timer"
+since = "2026-12-06"
+
+[triggers.map]
+pack = "everyday"
+meaning = "Search in the map app"
+since = "2026-12-06"
+
+[triggers.wp]
+pack = "everyday"
+meaning = "Search Wikipedia"
+since = "2026-12-06"
+
+[triggers.yt]
+pack = "everyday"
+meaning = "Search YouTube"
+since = "2026-12-06"

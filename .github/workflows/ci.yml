@@ -1,0 +1,53 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The bundled rules match kvick-rules' registry
+        run: python3 - <<'PY'
+          import tomllib, pathlib
+          reg = tomllib.loads(pathlib.Path("rules/triggers.toml").read_text())["triggers"]
+          for p in pathlib.Path("rules/packs").glob("*.toml"):
+              for r in tomllib.loads(p.read_text()).get("rule", []):
+                  assert r["trigger"] in reg, f"{p.name}: {r['trigger']} not registered"
+          print("ok")
+          PY
+      - name: Engine tests, lint and both builds
+        run: ./gradlew :core:jvmTest :core:compileKotlinJs :android:app:lintPlayDebug :android:app:lintFossDebug :android:app:assemblePlayDebug :android:app:assembleFossDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-apks
+          path: android/app/build/outputs/apk/*/debug/*.apk
+          retention-days: 14
+
+  # The packs at the head of kvick-rules, so a change there that breaks here shows up early.
+  rules-head:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Hexagon/kvick-rules
+          path: _rules
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :core:jvmTest --tests '*ExamplesTest*'
+        env:
+          KVICK_RULES_DIR: ${{ github.workspace }}/_rules/packs

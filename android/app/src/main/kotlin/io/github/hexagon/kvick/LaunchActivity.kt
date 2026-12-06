@@ -1,0 +1,311 @@
+package io.github.hexagon.kvick
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import io.github.hexagon.kvick.core.Assist
+import io.github.hexagon.kvick.core.Candidate
+import io.github.hexagon.kvick.core.RuleCheck
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * The input box. Opened by the launcher icon, the assistant gesture (ACTION_ASSIST), the Quick Settings tile,
+ * "Kvick" in the text selection menu and sharing text to Kvick. Translucent over whatever was on screen, with the
+ * keyboard up; it closes itself after running something.
+ */
+@android.annotation.SuppressLint("CustomSplashScreen") // Not a splash screen: the input box itself.
+class LaunchActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        val store = Store.get(this)
+        if (!store.settings.onboarded && intent.action == Intent.ACTION_MAIN) {
+            startActivity(Intent(this, SettingsActivity::class.java))
+            finish()
+            return
+        }
+        val initial = initialText(intent)
+        setContent {
+            KvickTheme {
+                Launcher(
+                    store = store,
+                    initial = initial,
+                    onRun = ::run,
+                    onSettings = { startActivity(Intent(this, SettingsActivity::class.java)); finish() },
+                    onDismiss = ::finishAndRemoveTask,
+                )
+            }
+        }
+        refreshIndexIfStale(store)
+    }
+
+    private fun initialText(intent: Intent): String = when (intent.action) {
+        Intent.ACTION_PROCESS_TEXT -> intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
+        Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+        else -> null
+    }.orEmpty().trim().replace(Regex("\\s+"), " ")
+
+    private fun run(input: String, candidate: Candidate) {
+        val store = Store.get(this)
+        if (Runner.run(this, candidate.target)) {
+            val engine = store.engine()
+            lifecycleScope.launch(Dispatchers.IO) { store.record(engine, input, candidate, System.currentTimeMillis()) }
+            finishAndRemoveTask()
+        }
+    }
+
+    private fun refreshIndexIfStale(store: Store) {
+        val owners = store.settings.indexOwners
+        if (owners.isEmpty() || System.currentTimeMillis() - store.index.updated < GithubIndex.MAX_AGE_MS) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { GithubIndex.fetch(owners) }.onSuccess { store.saveIndex(it) }
+        }
+    }
+}
+
+@Composable
+private fun Launcher(
+    store: Store,
+    initial: String,
+    onRun: (String, Candidate) -> Unit,
+    onSettings: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var text by remember { mutableStateOf(initial) }
+    var results by remember { mutableStateOf(emptyList<Candidate>()) }
+    var modelReady by remember { mutableStateOf(false) }
+    var thinking by remember { mutableStateOf(false) }
+    var proposal by remember { mutableStateOf<RuleCheck.Result?>(null) }
+
+    LaunchedEffect(Unit) {
+        modelReady = store.settings.useModel && Models.status(context) == ModelStatus.READY
+    }
+
+    /** Enter: the best result, unless it is too close to call; then the on-device model picks among the best. */
+    fun go() {
+        val top = results.firstOrNull() ?: return
+        if (!modelReady || !Assist.isUncertain(results, text, store.engine().usage)) return onRun(text, top)
+        thinking = true
+        scope.launch {
+            val chosen = withTimeoutOrNull(3_000) { Assist.choose(Models.model(context), text, results) }
+            thinking = false
+            onRun(text, chosen ?: top)
+        }
+    }
+
+    fun proposeRule() {
+        thinking = true
+        scope.launch {
+            val engine = store.engine()
+            proposal = withTimeoutOrNull(20_000) {
+                Assist.proposeRule(Models.model(context), text, engine.rules, store.registry)
+            } ?: RuleCheck.Result(null, null, listOf("The on-device model took too long."))
+            thinking = false
+        }
+    }
+
+    val makeRuleTitle = stringResource(R.string.make_rule, text)
+    val makeRuleSub = stringResource(R.string.make_rule_sub)
+    val noRuleMatched = text.isNotBlank() && results.none { it.source == Candidate.Source.RULE || it.source == Candidate.Source.ALIAS }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(Unit) {
+        focus.requestFocus()
+        keyboard?.show()
+    }
+    LaunchedEffect(text) {
+        // Rules and ranking take a few milliseconds; the first call also loads the rules.
+        results = withContext(Dispatchers.Default) { store.engine().suggest(text, System.currentTimeMillis()) }
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.35f))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+            .imePadding()
+            .navigationBarsPadding(),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+            shape = RoundedCornerShape(20.dp),
+            tonalElevation = 6.dp,
+            shadowElevation = 12.dp,
+        ) {
+            Column {
+                store.rulesError?.let {
+                    Text(
+                        stringResource(R.string.rules_error, it),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp),
+                    )
+                }
+                proposal?.let { p ->
+                    ProposalPanel(
+                        p,
+                        onAccept = {
+                            val error = store.appendRule(p.toml!!)
+                            proposal = if (error == null) null else p.copy(problems = listOf(error))
+                            if (error == null) p.preview?.let { onRun(text, it) }
+                        },
+                        onCancel = { proposal = null },
+                    )
+                }
+                if (thinking) {
+                    Text(
+                        stringResource(R.string.thinking),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(16.dp, 8.dp),
+                    )
+                }
+                // The best match is nearest the input, where the thumb is.
+                LazyColumn(reverseLayout = true, modifier = Modifier.fillMaxWidth()) {
+                    itemsIndexed(results) { i, c -> ResultRow(c, first = i == 0) { onRun(text, c) } }
+                    if (modelReady && noRuleMatched && proposal == null) {
+                        item {
+                            ResultRow(
+                                Candidate(makeRuleTitle, makeRuleSub, results.first().target, 0.0),
+                                first = false,
+                                onClick = ::proposeRule,
+                            )
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        modifier = Modifier.weight(1f).focusRequester(focus),
+                        singleLine = true,
+                        placeholder = { Text(stringResource(R.string.hint), fontFamily = FontFamily.Monospace) },
+                        textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.None,
+                            autoCorrectEnabled = false,
+                            imeAction = ImeAction.Go,
+                        ),
+                        keyboardActions = KeyboardActions(onGo = { go() }),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                        ),
+                    )
+                    TextButton(onClick = onSettings) { Text("⚙", style = MaterialTheme.typography.titleLarge) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResultRow(c: Candidate, first: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .background(if (first) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f) else Color.Transparent)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Start,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                c.title,
+                fontWeight = if (first) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                c.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (first) {
+            Spacer(Modifier.width(8.dp))
+            Text("⏎", color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+/** A rule the model proposed, checked by the engine: shown in full, added only if the user accepts it. */
+@Composable
+private fun ProposalPanel(p: RuleCheck.Result, onAccept: () -> Unit, onCancel: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(16.dp, 12.dp)) {
+        Text(stringResource(R.string.proposal_title), style = MaterialTheme.typography.titleSmall)
+        p.toml?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), modifier = Modifier.padding(vertical = 6.dp))
+        }
+        if (p.ok) {
+            p.preview?.let { Text(stringResource(R.string.proposal_result, it.subtitle), style = MaterialTheme.typography.bodySmall) }
+        } else {
+            p.problems.forEach { Text("• $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (p.ok) androidx.compose.material3.Button(onClick = onAccept) { Text(stringResource(R.string.proposal_accept)) }
+            TextButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
+        }
+    }
+}

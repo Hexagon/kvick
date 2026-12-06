@@ -1,0 +1,109 @@
+package io.github.hexagon.kvick.core
+
+import kotlin.math.ln
+import kotlin.math.min
+
+/**
+ * The engine: from what is typed to ranked candidates. Pure and fast (no I/O); the app supplies the rules, the
+ * resolvers' data and the usage history.
+ */
+class Kvick(
+    val rules: RuleSet,
+    private val resolvers: Map<String, Resolver> = emptyMap(),
+    val usage: Usage = Usage(),
+) {
+    fun suggest(input: String, now: Long, limit: Int = 8): List<Candidate> {
+        val text = input.trim()
+        if (text.isEmpty()) return recent(now, limit)
+        val found = mutableListOf<Candidate>()
+        found += aliases(text)
+        found += ruleMatches(text)
+        found += history(text, now)
+        val ranked = found
+            .map { it.copy(score = it.score + boost(it.target.key, text, now)) }
+            .groupBy { it.target.key }
+            // Keep the best score, but the most specific source: a rule found again through history is a rule.
+            .map { (_, same) -> same.maxBy { it.score }.copy(source = same.minOf { it.source }) }
+            .sortedByDescending { it.score }
+            .take(limit - 1)
+        return ranked + webSearch(text)
+    }
+
+    /** The best candidate, as Enter runs it. */
+    fun top(input: String, now: Long): Candidate? = suggest(input, now, 2).firstOrNull()
+
+    fun record(input: String, candidate: Candidate, now: Long) = Kvick(rules, resolvers, usage.record(input, candidate, now))
+
+    private fun aliases(text: String): List<Candidate> {
+        val lower = text.lowercase()
+        return rules.aliases.filterKeys { it.startsWith(lower) }.map { (name, target) ->
+            val exact = name == lower
+            Candidate(name, display(target), Target.Open(target), if (exact) 100.0 else 40.0 + 10.0 * lower.length / name.length, Candidate.Source.ALIAS)
+        }
+    }
+
+    private fun ruleMatches(text: String): List<Candidate> {
+        val trigger = text.substringBefore(' ').lowercase()
+        val args = text.substringAfter(' ', "")
+        val out = mutableListOf<Candidate>()
+        for (cr in rules.rules) {
+            if (cr.rule.trigger.lowercase() != trigger) continue
+            val captured = cr.pattern.match(args) ?: continue
+            val base = 80.0 + min(cr.pattern.specificity, 15)
+            out += expand(cr, captured, base)
+        }
+        return out
+    }
+
+    private fun expand(cr: CompiledRule, captured: Map<String, List<String>>, base: Double): List<Candidate> {
+        val rule = cr.rule
+        val values = rules.defaults.mapValues { listOf(it.value) } + captured
+        if (rule.action == Actions.TIMER) {
+            val words = captured.values.firstOrNull() ?: return emptyList()
+            val secs = Duration.seconds(words.joinToString("")) ?: return emptyList()
+            return listOf(Candidate("Timer ${Duration.format(secs)}", rule.description ?: "Start a timer", Target.Timer(secs), base))
+        }
+        val open = rule.open ?: return emptyList()
+        val resolver = rule.resolve?.let { resolvers[it] }
+        val slot = cr.resolved
+        if (rule.resolve != null && slot != null) {
+            val words = captured[slot.name] ?: return emptyList()
+            val resolved = resolver?.resolve(words, rules.defaults) ?: emptyList()
+            return resolved.take(5).mapNotNull { r ->
+                val uri = fillOrNull(open, values + (slot.name to listOf(r.value)), setOf(slot.name)) ?: return@mapNotNull null
+                Candidate(r.label, display(uri), Target.Open(uri), base - 10.0 * (1.0 - r.score))
+            }
+        }
+        val uri = fillOrNull(open, values) ?: return emptyList()
+        return listOf(Candidate(display(uri), rule.description ?: rule.trigger, Target.Open(uri), base))
+    }
+
+    private fun fillOrNull(template: String, values: Map<String, List<String>>, raw: Set<String> = emptySet()) =
+        try { Template.fill(template, values, raw + rules.defaults.keys) } catch (_: RulesException) { null }
+
+    /** Earlier results whose typed input or title starts with what is typed now. */
+    private fun history(text: String, now: Long): List<Candidate> = usage.entries.values.mapNotNull { e ->
+        val byInput = usage.inputMatch(e.target.key, text)
+        val byTitle = if (Fuzzy.prefixWords(text, e.title)) 0.5 else 0.0
+        val m = maxOf(byInput, byTitle)
+        if (m == 0.0) null else Candidate(e.title, e.subtitle, e.target, 50.0 + 30.0 * m, Candidate.Source.HISTORY)
+    }
+
+    private fun recent(now: Long, limit: Int): List<Candidate> = usage.entries.values
+        .map { Candidate(it.title, it.subtitle, it.target, usage.frecency(it.target.key, now), Candidate.Source.HISTORY) }
+        .sortedByDescending { it.score }
+        .take(limit)
+
+    private fun boost(key: String, text: String, now: Long): Double =
+        8.0 * ln(1.0 + usage.frecency(key, now)) + 15.0 * usage.inputMatch(key, text)
+
+    private fun webSearch(text: String): Candidate {
+        val template = rules.defaults["search_url"] ?: "https://www.google.com/search?q={q|join:+}"
+        val uri = Template.fill(template, mapOf("q" to text.split(Regex("\\s+"))))
+        return Candidate("Search the web for “$text”", display(uri), Target.Open(uri), 0.0, Candidate.Source.SEARCH)
+    }
+
+    companion object {
+        fun display(uri: String) = uri.removePrefix("https://").removePrefix("http://").removePrefix("www.")
+    }
+}

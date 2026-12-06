@@ -1,0 +1,38 @@
+[pack]
+name = "everyday"
+description = "Timers, maps and lookups."
+tags = ["everyday"]
+
+[defaults]
+wikipedia_lang = "en"     # set to "sv" etc. in your own rules.toml
+
+[[rule]]
+trigger = "t"
+pattern = "{duration}"
+action = "timer"
+description = "Start a timer"
+examples = [
+  { input = "t 10m", action = "timer", seconds = 600 },
+  { input = "t 1h30", action = "timer", seconds = 5400 },
+]
+
+[[rule]]
+trigger = "map"
+args = "q..."
+open = "geo:0,0?q={q|join:+}"
+description = "Search in the map app"
+examples = [{ input = "map ica maxi", open = "geo:0,0?q=ica+maxi" }]
+
+[[rule]]
+trigger = "wp"
+args = "q..."
+open = "https://{wikipedia_lang}.wikipedia.org/w/index.php?search={q|join:+}"
+description = "Search Wikipedia"
+examples = [{ input = "wp typesetting", open = "https://en.wikipedia.org/w/index.php?search=typesetting" }]
+
+[[rule]]
+trigger = "yt"
+args = "q..."
+open = "https://www.youtube.com/results?search_query={q|join:+}"
+description = "Search YouTube"
+examples = [{ input = "yt kotlin compose", open = "https://www.youtube.com/results?search_query=kotlin+compose" }]

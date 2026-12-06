@@ -1,0 +1,60 @@
+# A tag v1.2.3 builds signed APKs (play and foss) and an AAB, and makes a GitHub release with them.
+# Obtainium and IzzyOnDroid pick up the APKs from the release; the AAB is uploaded to Google Play by hand
+# (or with the play job below, once the Play Console is set up).
+#
+# Secrets: KVICK_KEYSTORE_BASE64 (the upload keystore, base64), KVICK_KEYSTORE_PASSWORD, KVICK_KEY_ALIAS,
+# KVICK_KEY_PASSWORD.
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Version from the tag
+        id: v
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          IFS=.- read -r major minor patch _ <<< "$v"
+          echo "name=$v" >> "$GITHUB_OUTPUT"
+          echo "code=$((major * 1000000 + minor * 1000 + patch))" >> "$GITHUB_OUTPUT"
+      - name: Keystore
+        run: echo "${{ secrets.KVICK_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      - name: Build
+        env:
+          KVICK_KEYSTORE: ${{ runner.temp }}/upload.jks
+          KVICK_KEYSTORE_PASSWORD: ${{ secrets.KVICK_KEYSTORE_PASSWORD }}
+          KVICK_KEY_ALIAS: ${{ secrets.KVICK_KEY_ALIAS }}
+          KVICK_KEY_PASSWORD: ${{ secrets.KVICK_KEY_PASSWORD }}
+        run: >
+          ./gradlew :core:jvmTest :android:app:assemblePlayRelease :android:app:assembleFossRelease
+          :android:app:bundlePlayRelease
+          -Pkvick.versionName=${{ steps.v.outputs.name }} -Pkvick.versionCode=${{ steps.v.outputs.code }}
+      - name: Rename
+        run: |
+          mkdir out
+          cp android/app/build/outputs/apk/play/release/app-play-release.apk "out/kvick-${{ steps.v.outputs.name }}.apk"
+          cp android/app/build/outputs/apk/foss/release/app-foss-release.apk "out/kvick-${{ steps.v.outputs.name }}-foss.apk"
+          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab "out/kvick-${{ steps.v.outputs.name }}.aab"
+          (cd out && sha256sum * > SHA256SUMS)
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/*
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" out/* --title "Kvick ${{ steps.v.outputs.name }}"
+          --notes-file <(awk "/^## ${{ steps.v.outputs.name }}/{f=1;next} /^## /{f=0} f" CHANGELOG.md)
+          $( [[ "${{ steps.v.outputs.name }}" == *-* ]] && echo --prerelease )

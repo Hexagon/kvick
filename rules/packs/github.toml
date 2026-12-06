@@ -1,0 +1,51 @@
+# GitHub. The rules resolve with "github_repo": the app's repository index, matched word by word, and
+# <github_owner>/<words> as a guess. github_owner is set by the user on the device.
+[pack]
+name = "github"
+description = "Repositories, issues, pull requests and CI on GitHub."
+tags = ["dev", "github"]
+
+[[rule]]
+trigger = "gh"
+args = "repo..."
+resolve = "github_repo"
+open = "https://github.com/{repo}"
+description = "Open a repository"
+examples = [
+  { input = "gh croner", open = "https://github.com/hexagon/croner" },
+  { input = "gh croner py", open = "https://github.com/hexagon/croner-py" },
+  { input = "gh hexagon croner", open = "https://github.com/hexagon/croner" },
+  { input = "gh denoland/deno", open = "https://github.com/denoland/deno" },
+]
+
+[[rule]]
+trigger = "gh"
+pattern = "{repo...} #{n:int}"
+resolve = "github_repo"
+open = "https://github.com/{repo}/issues/{n}"
+description = "Open an issue or pull request by number"
+examples = [{ input = "gh croner #42", open = "https://github.com/hexagon/croner/issues/42" }]
+
+[[rule]]
+trigger = "gh"
+pattern = "{repo...} pr"
+resolve = "github_repo"
+open = "https://github.com/{repo}/pulls"
+description = "Open the pull requests"
+examples = [{ input = "gh croner pr", open = "https://github.com/hexagon/croner/pulls" }]
+
+[[rule]]
+trigger = "gh"
+pattern = "{repo...} issues"
+resolve = "github_repo"
+open = "https://github.com/{repo}/issues"
+description = "Open the issues"
+examples = [{ input = "gh croner issues", open = "https://github.com/hexagon/croner/issues" }]
+
+[[rule]]
+trigger = "gh"
+pattern = "{repo...} actions"
+resolve = "github_repo"
+open = "https://github.com/{repo}/actions"
+description = "Open the CI runs"
+examples = [{ input = "gh ombryt actions", open = "https://github.com/hexagon/ombryt/actions" }]

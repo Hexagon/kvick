@@ -70,7 +70,9 @@ Inlärningen sker på fyra sätt:
   och för webbläsartillägget.
 - Regler sparas som en textfil (`rules.toml`) som kan exporteras och
   importeras. Användaren kan synka filen via git eller Syncthing.
-- minSdk 28, targetSdk = senaste (Play kräver det).
+- minSdk 29 (Android 10, för RoleManager), compileSdk 37.2, targetSdk 37 (Play kräver senaste).
+- Två varianter: `play` (Gemini Nano via ML Kit) och `foss` (ingen Google-kod, för F-Droid).
+  Se [../local-inference.md](../local-inference.md).
 
 ## Moduluppdelning (monorepo)
 
@@ -93,7 +95,7 @@ kvick/
 | Plattform | Ingång | Status |
 |---|---|---|
 | Android | Assistentgest, snabbinställningsruta, widget | **Aktiv** |
-| Windows | Global snabbtangent (t.ex. `Alt+Space`), tray | Senare |
+| Windows | Global snabbtangent (Ctrl+Alt+K, se [09-windows.md](09-windows.md)), systemfält | Senare |
 | Linux | Snabbtangent, Walker/Rofi-plugin, CLI | Senare |
 | Chrome/Edge | `chrome.omnibox`: skriv `k` + mellanslag i adressfältet | Senare |
 

@@ -44,6 +44,12 @@ open    = "https://jsr.io/@hexagon/{pkg}"
 trigger = "t"
 pattern = "{duration}"                  # t 10m, t 1h30
 action  = "timer"
+
+# Telefonens inställningar: s, s hotspot, s bt, s <app> (appinfo)
+[[rule]]
+trigger = "s"
+args    = "page..."
+action  = "settings"                    # sidor i core/SettingsPages.kt
 ```
 
 ## Metadata i regelpaket
@@ -90,4 +96,21 @@ examples = [                       # körs som tester mot core
 - `<namn>` får inte vara en standardtrigger, en egen trigger eller ett befintligt alias. Standardtriggers tar du
   över själv, i `rules.toml`.
 - Appar hittas också direkt: `juice` ger JuiceSSH, men rankas under regelträffar.
+
+## Åtgärder
+
+| `action` | Gör | Exempel i `examples` |
+|---|---|---|
+| `timer` | Startar en timer med `{duration}` | `{ input = "t 10m", action = "timer", seconds = 600 }` |
+| `settings` | Öppnar en sida i enhetens inställningar. Orden matchas mot sidorna i `core/SettingsPages.kt` (`hotspot`, `bt`, `wifi` …) och mot installerade appar (appinfo). Utan ord: huvudinställningarna. Okänt: huvudinställningarna. | `{ input = "s hotspot", action = "settings", page = "hotspot" }` |
+
+Sidornas id:n är plattformsneutrala. Android översätter dem i `SettingsScreens.kt`, med reservsidor där en skärm
+saknar publik åtgärd (hotspot → nätverk). Desktop gör samma sak med sina egna sidor.
+
+## Underkommandon
+
+En regel med bara bokstavlig text (`pattern = "feed"`) slår en regel med platshållare för samma trigger, eftersom den
+är mer specifik. `gh feed` öppnar därför ditt flöde och inte `<owner>/feed`. Repot nås med `gh hexagon feed` eller
+`gh hexagon/feed`. Underkommandon är lika permanenta som triggers. Lägg därför till dem sparsamt, och bara där
+ordet är självklart.
 

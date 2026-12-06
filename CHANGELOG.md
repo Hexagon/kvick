@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `s` opens the phone's settings: `s hotspot`, `s bt`, `s wifi`, `s battery` …, and `s juicessh` for an app's info.
+  New pack phone, new action `settings`.
+- Your own pages on GitHub: `gh feed`, `gh notifications`, `gh settings`, `gh pulls`, `gh issues`, `gh stars`,
+  `gh new`. A repository with one of these names is still reachable as `gh <owner> <name>`.
+
 ## 0.1.0-beta.2
 
 - Installed apps show up as results (`juice` → JuiceSSH). Only apps with a launcher icon are listed, via the

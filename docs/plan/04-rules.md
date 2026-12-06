@@ -78,3 +78,16 @@ examples = [                       # körs som tester mot core
   npm/jsr, MDN, Wikipedia, kartor och svensk kollektivtrafik.
 - Den här filen är **källan till sanningen** för syntaxen tills `core/` har
   en parser. Därefter gäller parserns tester.
+
+## Genvägar från inmatningsrutan
+
+`add <vad> as <namn>` (svenska: `lägg till <vad> som <namn>`) lägger till ett alias utan att du behöver öppna
+`rules.toml`. Det gäller inte om din egen `rules.toml` gör `add` eller `lägg` till en trigger.
+
+- `<vad>` kan vara en installerad app (`add juicessh as j`, `add juice ssh as j`), en länk
+  (`add news.ycombinator.com as hn`) eller ett kommando vars första träff är en länk (`add gh croner as cr`).
+- Resultatet hamnar under `[alias]` som `j = "app:com.sonelli.juicessh"`, med en kommentar om datumet.
+- `<namn>` får inte vara en standardtrigger, en egen trigger eller ett befintligt alias. Standardtriggers tar du
+  över själv, i `rules.toml`.
+- Appar hittas också direkt: `juice` ger JuiceSSH, men rankas under regelträffar.
+

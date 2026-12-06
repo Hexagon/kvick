@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Installed apps show up as results (`juice` → JuiceSSH). Only apps with a launcher icon are listed, via the
+  manifest's `<queries>`; no `QUERY_ALL_PACKAGES`.
+- Shortcuts from the input box: `add juicessh as j` (or `lägg till juicessh som j`) adds `j = "app:…"` to your aliases.
+  Links and commands work too: `add news.ycombinator.com as hn`. Default triggers and names in use are refused.
+- With the on-device model, "Make a rule" also understands shortcuts in your own words ("make j open my ssh app") and
+  rewrites them as `add … as …` for you to confirm.
+- A home screen search bar (widget), to use in place of the phone's own; a button in the settings adds it.
+- The settings recommend one way to open Kvick: the assistant gesture, or the search bar, or the Samsung side key.
+
 ## 0.1.0-beta.1
 
 - First version: the input box (launcher icon, assistant gesture, Quick Settings tile, selected text, share), rules

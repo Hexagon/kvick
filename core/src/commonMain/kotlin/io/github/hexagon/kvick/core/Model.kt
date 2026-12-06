@@ -55,6 +55,24 @@ sealed interface Target {
     data class Timer(val seconds: Long) : Target {
         override val key get() = "timer:$seconds"
     }
+
+    /** Starts an installed app; [id] is its package on Android. */
+    @Serializable
+    data class App(val id: String) : Target {
+        override val key get() = "${Shortcut.APP_SCHEME}$id"
+    }
+
+    /** Adds `name = value` to the user's aliases (`add juicessh as j`). Never recorded as a use. */
+    @Serializable
+    data class AddAlias(val name: String, val value: String, val label: String) : Target {
+        override val key get() = "add-alias:$name=$value"
+    }
+
+    /** Runs nothing: tells the user why (a shortcut that cannot be added, for example). */
+    @Serializable
+    data class Notice(val message: String) : Target {
+        override val key get() = "notice:$message"
+    }
 }
 
 data class Candidate(
@@ -64,5 +82,6 @@ data class Candidate(
     val score: Double,
     val source: Source = Source.RULE,
 ) {
-    enum class Source { ALIAS, RULE, HISTORY, SEARCH }
+    /** In order from most to least specific: a result found both ways keeps the first. */
+    enum class Source { COMMAND, ALIAS, RULE, APP, HISTORY, SEARCH }
 }

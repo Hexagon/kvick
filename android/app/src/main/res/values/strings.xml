@@ -8,14 +8,26 @@
     <string name="rules_error">Your rules.toml has an error, so only the defaults are used: %1$s</string>
 
     <string name="open_title">Opening Kvick</string>
-    <string name="assistant_on">✓ Kvick is your digital assistant: swipe up from a bottom corner, or long-press home or power, to open it.</string>
-    <string name="assistant_off">Make Kvick your digital assistant to open it with one gesture: swipe up from a bottom corner, or long-press home or power. In the settings, choose \"Default digital assistant app\" and pick Kvick.</string>
+    <string name="open_choose">Pick one way to open Kvick. One is enough; the rest are extras.</string>
+    <string name="open_gesture_title">1. The assistant gesture (recommended)</string>
+    <string name="assistant_on">✓ Kvick is your digital assistant: swipe up from a bottom corner, or long-press home or power, to open it. Works over any app.</string>
+    <string name="assistant_off">Fastest, and works over any app: swipe up from a bottom corner, or long-press home or power. It replaces Google\'s assistant on that gesture. In the settings, choose \"Default digital assistant app\" and pick Kvick.</string>
     <string name="assistant_button">Open assistant settings</string>
-    <string name="samsung_hint">Samsung: also set the side key to \"Digital assistant\" under Advanced features → Side key.</string>
+    <string name="open_bar_title">2. Or: a search bar on the home screen</string>
+    <string name="open_bar_text">If you mostly start from the home screen: put Kvick\'s search bar where the phone\'s search bar is, and remove that one (long-press it) if your home screen allows.</string>
+    <string name="widget_button">Add the search bar to the home screen</string>
+    <string name="widget_manual">Your home screen cannot add it from here: long-press the home screen, choose Widgets and drag Kvick in.</string>
+    <string name="open_samsung_title">3. Or, on Samsung: the side key</string>
+    <string name="samsung_hint">Settings → Advanced features → Side key: set \"Double press\" to open Kvick, or \"Press and hold\" to Digital assistant (after step 1).</string>
+    <string name="open_extras_title">Extras</string>
     <string name="tile_button">Add the Quick Settings tile</string>
     <string name="tile_manual">To add the Quick Settings tile, edit the tiles in Quick Settings and drag Kvick in.</string>
     <string name="select_hint">Kvick is also in the menu for selected text, and in the share menu.</string>
     <string name="try_button">Try it</string>
+
+    <string name="widget_name">Kvick search bar</string>
+    <string name="widget_description">Opens Kvick with the keyboard up</string>
+    <string name="widget_hint">kvick…</string>
 
     <string name="github_title">GitHub</string>
     <string name="github_text">With your user name, \"gh croner\" opens your-name/croner. With owners to index, \"gh cr p\" finds croner-py. The index is fetched from the GitHub API once a day; nothing is sent but the owner names.</string>
@@ -32,12 +44,13 @@
     <string name="thinking">Asking the on-device model…</string>
     <string name="make_rule">Make a rule for “%1$s”</string>
     <string name="make_rule_sub">The on-device model writes one; you see it before it is added.</string>
+    <string name="alias_added">Added: %1$s opens %2$s</string>
     <string name="proposal_title">Suggested rule</string>
     <string name="proposal_result">Your command will open: %1$s</string>
     <string name="proposal_accept">Add to my rules</string>
 
     <string name="model_title">On-device model</string>
-    <string name="model_text">Used only in two cases: when you press enter and the best results are too close to call, the model picks one of them; and when no rule matches, it can suggest a new rule, which Kvick checks and shows you before adding it. It never runs while you type, and nothing is sent anywhere.</string>
+    <string name="model_text">Used only in two cases: when you press enter and the best results are too close to call, the model picks one of them; and when no rule matches, it can turn what you wrote into a shortcut (\"make j open my ssh app\") or suggest a new rule, which Kvick checks and shows you before adding it. It never runs while you type, and nothing is sent anywhere.</string>
     <string name="model_ready">ready</string>
     <string name="model_downloadable">available to download (by the phone, over Wi-Fi)</string>
     <string name="model_downloading">downloading…</string>

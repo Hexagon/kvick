@@ -53,6 +53,7 @@ import androidx.lifecycle.lifecycleScope
 import io.github.hexagon.kvick.core.Assist
 import io.github.hexagon.kvick.core.Candidate
 import io.github.hexagon.kvick.core.RuleCheck
+import io.github.hexagon.kvick.core.Target
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -87,6 +88,7 @@ class LaunchActivity : ComponentActivity() {
             }
         }
         refreshIndexIfStale(store)
+        lifecycleScope.launch(Dispatchers.IO) { store.loadApps() }
     }
 
     private fun initialText(intent: Intent): String = when (intent.action) {
@@ -95,8 +97,10 @@ class LaunchActivity : ComponentActivity() {
         else -> null
     }.orEmpty().trim().replace(Regex("\\s+"), " ")
 
+    /** Runs a candidate; false if the input box should stay open. */
     private fun run(input: String, candidate: Candidate) {
         val store = Store.get(this)
+        if (candidate.target is Target.AddAlias || candidate.target is Target.Notice) return
         if (Runner.run(this, candidate.target)) {
             val engine = store.engine()
             lifecycleScope.launch(Dispatchers.IO) { store.record(engine, input, candidate, System.currentTimeMillis()) }
@@ -122,6 +126,7 @@ private fun Launcher(
     onDismiss: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var text by remember { mutableStateOf(initial) }
     var results by remember { mutableStateOf(emptyList<Candidate>()) }
@@ -133,22 +138,43 @@ private fun Launcher(
         modelReady = store.settings.useModel && Models.status(context) == ModelStatus.READY
     }
 
+    /** `add juicessh as j`: saves the shortcut and puts its name in the box, so Enter tries it. */
+    fun runOrAdd(c: Candidate) {
+        when (val t = c.target) {
+            is Target.AddAlias -> {
+                val error = store.addAlias(t.name, t.value)
+                val msg = error ?: resources.getString(R.string.alias_added, t.name, t.label)
+                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                if (error == null) text = t.name
+            }
+            is Target.Notice -> android.widget.Toast.makeText(context, t.message, android.widget.Toast.LENGTH_LONG).show()
+            else -> onRun(text, c)
+        }
+    }
+
     /** Enter: the best result, unless it is too close to call; then the on-device model picks among the best. */
     fun go() {
         val top = results.firstOrNull() ?: return
-        if (!modelReady || !Assist.isUncertain(results, text, store.engine().usage)) return onRun(text, top)
+        if (!modelReady || !Assist.isUncertain(results, text, store.engine().usage)) return runOrAdd(top)
         thinking = true
         scope.launch {
             val chosen = withTimeoutOrNull(3_000) { Assist.choose(Models.model(context), text, results) }
             thinking = false
-            onRun(text, chosen ?: top)
+            runOrAdd(chosen ?: top)
         }
     }
 
+    /** "Make a rule": a shortcut in the user's own words becomes `add … as …` in the box; otherwise a rule. */
     fun proposeRule() {
         thinking = true
         scope.launch {
             val engine = store.engine()
+            val rewritten = withTimeoutOrNull(10_000) { Assist.rewriteShortcut(Models.model(context), text, store.apps) }
+            if (rewritten != null) {
+                thinking = false
+                text = rewritten
+                return@launch
+            }
             proposal = withTimeoutOrNull(20_000) {
                 Assist.proposeRule(Models.model(context), text, engine.rules, store.registry)
             } ?: RuleCheck.Result(null, null, listOf("The on-device model took too long."))
@@ -158,7 +184,7 @@ private fun Launcher(
 
     val makeRuleTitle = stringResource(R.string.make_rule, text)
     val makeRuleSub = stringResource(R.string.make_rule_sub)
-    val noRuleMatched = text.isNotBlank() && results.none { it.source == Candidate.Source.RULE || it.source == Candidate.Source.ALIAS }
+    val noRuleMatched = text.isNotBlank() && results.all { it.source == Candidate.Source.SEARCH || it.source == Candidate.Source.HISTORY }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
 
@@ -218,7 +244,7 @@ private fun Launcher(
                 }
                 // The best match is nearest the input, where the thumb is.
                 LazyColumn(reverseLayout = true, modifier = Modifier.fillMaxWidth()) {
-                    itemsIndexed(results) { i, c -> ResultRow(c, first = i == 0) { onRun(text, c) } }
+                    itemsIndexed(results) { i, c -> ResultRow(c, first = i == 0) { runOrAdd(c) } }
                     if (modelReady && noRuleMatched && proposal == null) {
                         item {
                             ResultRow(

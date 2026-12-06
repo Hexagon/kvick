@@ -8,9 +8,13 @@ package io.github.hexagon.kvick.core
  *
  * 1. [choose]: after Enter, when the best results are too close to call ([isUncertain]). The model only picks
  *    one of the candidates the rules produced; it cannot add a target of its own.
- * 2. [proposeRule]: when nothing matched, on the user's request. The model writes a rule; [RuleCheck] verifies it
- *    (it parses, its examples pass, it answers the input, it does not take a default trigger, it only opens web or
- *    map links) and the user sees the rule and its result before it is added to their rules.toml.
+ * 2. When nothing matched, on the user's request ("Make a rule"):
+ *    - [rewriteShortcut]: if the command asks for a shortcut in its own words ("make j open my ssh app"), the model
+ *      rewrites it as `add <app or link> as <name>`. Kvick puts that in the input box, where [Shortcut] reads it
+ *      like anything typed and the user presses Enter to add it.
+ *    - otherwise [proposeRule]: the model writes a rule; [RuleCheck] verifies it (it parses, its examples pass, it
+ *      answers the input, it does not take a default trigger, it only opens web or map links) and the user sees the
+ *      rule and its result before it is added to their rules.toml.
  */
 fun interface LocalModel {
     /** The model's answer to [prompt], or null if it is not available. */
@@ -29,6 +33,7 @@ object Assist {
         val real = candidates.filter { it.source != Candidate.Source.SEARCH }
         if (real.size < 2) return false
         val (a, b) = real
+        if (a.source == Candidate.Source.COMMAND) return false
         if (a.source == Candidate.Source.ALIAS && a.score >= 100.0) return false
         if (usage.inputMatch(a.target.key, input) >= 1.0) return false
         return a.score - b.score < UNCERTAIN_GAP
@@ -76,6 +81,36 @@ object Assist {
         appendLine((registry.triggers.keys + rules.rules.map { it.rule.trigger }).distinct().sorted().joinToString(" "))
         appendLine("Only https:// links. Include the command itself as an example.")
         append("Answer with the TOML only.")
+    }
+
+    /** How many installed app names the shortcut prompt lists, at most. */
+    const val MAX_APPS_IN_PROMPT = 150
+
+    /**
+     * If [input] asks for a shortcut in other words, the same request as `add <what> as <name>`, checked by
+     * [Shortcut.parse]; null when it does not, or the model gives no usable answer.
+     */
+    suspend fun rewriteShortcut(model: LocalModel, input: String, apps: List<InstalledApp>): String? {
+        val answer = model.complete(shortcutPrompt(input, apps)) ?: return null
+        val line = answer.lines().map { it.trim().trim('`', '"', '.') }.firstOrNull { it.isNotEmpty() } ?: return null
+        val req = Shortcut.parse(line) ?: return null
+        return "add ${req.what} as ${req.name}"
+    }
+
+    fun shortcutPrompt(input: String, apps: List<InstalledApp>): String = buildString {
+        appendLine("A user typed a command into a phone launcher. Does it ask to create a shortcut word that opens an app or a")
+        appendLine("web page? If it does, answer with one line: add <app name or link> as <word>")
+        appendLine("Use the app's name exactly as in the list. If it does not, answer: no")
+        appendLine("Examples:")
+        appendLine("make j open juicessh -> add JuiceSSH as j")
+        appendLine("lägg till spotify som sp -> add Spotify as sp")
+        appendLine("let hn be news.ycombinator.com -> add news.ycombinator.com as hn")
+        appendLine("so compose state -> no")
+        if (apps.isNotEmpty()) {
+            appendLine("Installed apps: " + apps.map { it.label }.distinct().sorted().take(MAX_APPS_IN_PROMPT).joinToString(", "))
+        }
+        appendLine("Command: $input")
+        append("Answer:")
     }
 
     /** The TOML in a model's answer, with or without a ``` fence. */

@@ -139,9 +139,23 @@ private fun SettingsScreen(
         Text(stringResource(R.string.tagline), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Section(stringResource(R.string.open_title))
-        Text(stringResource(if (assistant) R.string.assistant_on else R.string.assistant_off))
+        Text(stringResource(R.string.open_choose))
+        Text(stringResource(R.string.open_gesture_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(if (assistant) R.string.assistant_on else R.string.assistant_off), style = MaterialTheme.typography.bodySmall)
         if (!assistant) Button(onClick = openAssistantSettings) { Text(stringResource(R.string.assistant_button)) }
-        Text(stringResource(R.string.samsung_hint), style = MaterialTheme.typography.bodySmall)
+
+        Text(stringResource(R.string.open_bar_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.open_bar_text), style = MaterialTheme.typography.bodySmall)
+        var widgetManual by remember { mutableStateOf(false) }
+        OutlinedButton(onClick = { widgetManual = !SearchWidget.requestPin(context) }) { Text(stringResource(R.string.widget_button)) }
+        if (widgetManual) Text(stringResource(R.string.widget_manual), style = MaterialTheme.typography.bodySmall)
+
+        if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+            Text(stringResource(R.string.open_samsung_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.samsung_hint), style = MaterialTheme.typography.bodySmall)
+        }
+
+        Text(stringResource(R.string.open_extras_title), style = MaterialTheme.typography.titleSmall)
         if (addTile != null) OutlinedButton(onClick = addTile) { Text(stringResource(R.string.tile_button)) }
         else Text(stringResource(R.string.tile_manual), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.select_hint), style = MaterialTheme.typography.bodySmall)

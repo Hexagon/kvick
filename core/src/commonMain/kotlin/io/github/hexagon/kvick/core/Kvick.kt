@@ -11,13 +11,19 @@ class Kvick(
     val rules: RuleSet,
     private val resolvers: Map<String, Resolver> = emptyMap(),
     val usage: Usage = Usage(),
+    /** The installed apps, for `juice` → JuiceSSH and for shortcuts to apps. */
+    private val apps: () -> List<InstalledApp> = { emptyList() },
+    /** The default triggers, which a shortcut may not take. */
+    val registry: Registry? = null,
 ) {
     fun suggest(input: String, now: Long, limit: Int = 8): List<Candidate> {
         val text = input.trim()
         if (text.isEmpty()) return recent(now, limit)
         val found = mutableListOf<Candidate>()
+        found += Shortcut.candidates(text, this, apps(), registry)
         found += aliases(text)
         found += ruleMatches(text)
+        found += appMatches(text)
         found += history(text, now)
         val ranked = found
             .map { it.copy(score = it.score + boost(it.target.key, text, now)) }
@@ -32,15 +38,32 @@ class Kvick(
     /** The best candidate, as Enter runs it. */
     fun top(input: String, now: Long): Candidate? = suggest(input, now, 2).firstOrNull()
 
-    fun record(input: String, candidate: Candidate, now: Long) = Kvick(rules, resolvers, usage.record(input, candidate, now))
+    fun record(input: String, candidate: Candidate, now: Long) = Kvick(rules, resolvers, usage.record(input, candidate, now), apps, registry)
+
+    /** The same engine with other rules: for checking a rule before it is added. */
+    fun withRules(other: RuleSet) = Kvick(other, resolvers, usage, apps, registry)
 
     private fun aliases(text: String): List<Candidate> {
         val lower = text.lowercase()
-        return rules.aliases.filterKeys { it.startsWith(lower) }.map { (name, target) ->
-            val exact = name == lower
-            Candidate(name, display(target), Target.Open(target), if (exact) 100.0 else 40.0 + 10.0 * lower.length / name.length, Candidate.Source.ALIAS)
+        return rules.aliases.filterKeys { it.startsWith(lower) }.mapNotNull { (name, value) ->
+            val score = if (name == lower) 100.0 else 40.0 + 10.0 * lower.length / name.length
+            if (value.startsWith(Shortcut.APP_SCHEME)) {
+                val id = value.removePrefix(Shortcut.APP_SCHEME)
+                val label = apps().firstOrNull { it.id == id }?.label ?: return@mapNotNull null // not installed
+                Candidate(name, label, Target.App(id), score, Candidate.Source.ALIAS)
+            } else {
+                Candidate(name, display(value), Target.Open(value), score, Candidate.Source.ALIAS)
+            }
         }
     }
+
+    /** Installed apps whose name starts with what is typed, word by word or run together. Below a rule's match. */
+    private fun appMatches(text: String): List<Candidate> = apps()
+        .map { it to Shortcut.appScore(text, it.label) }
+        .filter { it.second > 0 }
+        .sortedByDescending { it.second }
+        .take(5)
+        .map { (a, s) -> Candidate(a.label, "App", Target.App(a.id), 50.0 + 35.0 * s, Candidate.Source.APP) }
 
     private fun ruleMatches(text: String): List<Candidate> {
         val trigger = text.substringBefore(' ').lowercase()

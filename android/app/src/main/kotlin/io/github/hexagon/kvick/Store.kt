@@ -1,7 +1,10 @@
 package io.github.hexagon.kvick
 
 import android.content.Context
+import android.content.Intent
 import io.github.hexagon.kvick.core.GithubRepoResolver
+import io.github.hexagon.kvick.core.InstalledApp
+import io.github.hexagon.kvick.core.Shortcut
 import io.github.hexagon.kvick.core.Kvick
 import io.github.hexagon.kvick.core.Registry
 import io.github.hexagon.kvick.core.Repo
@@ -66,6 +69,25 @@ class Store private constructor(private val context: Context) {
 
     @Volatile private var engine: Kvick? = null
 
+    /** The apps with a launcher icon, read in the background by [loadApps]; empty until then. */
+    @Volatile var apps: List<InstalledApp> = emptyList()
+        private set
+
+    /** Lists the launchable apps (the manifest's <queries> allows exactly these). Call off the main thread. */
+    fun loadApps() {
+        val pm = context.packageManager
+        val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val found = pm.queryIntentActivities(main, 0)
+            .map { InstalledApp(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
+            .filter { it.id != context.packageName }
+            .distinctBy { it.id }
+            .sortedBy { it.label.lowercase() }
+        if (found != apps) {
+            apps = found
+            engine = null
+        }
+    }
+
     fun engine(): Kvick = engine ?: build().also { engine = it }
 
     private fun build(): Kvick {
@@ -84,6 +106,8 @@ class Store private constructor(private val context: Context) {
             RuleSet(packs, listOfNotNull(fromSettings, user)),
             mapOf("github_repo" to GithubRepoResolver { repos }),
             usage,
+            { apps },
+            registry,
         )
     }
 
@@ -106,6 +130,10 @@ class Store private constructor(private val context: Context) {
         val current = readRules().trimEnd()
         return saveRules("$current\n\n# Added by Kvick from the command line, ${java.time.LocalDate.now()}\n${toml.trim()}\n")
     }
+
+    /** Adds a shortcut (`add juicessh as j`) to the [alias] table of the user's rules.toml. */
+    fun addAlias(name: String, value: String): String? =
+        saveRules(Shortcut.addAlias(readRules(), name, value, "Added from the command line, ${java.time.LocalDate.now()}"))
 
     fun saveSettings(s: Settings) {
         settings = s

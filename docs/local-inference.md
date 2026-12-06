@@ -8,7 +8,7 @@ Reglerna i `core` avgör alltid vad som får hända.
 | Läge | När | Vad modellen får göra | Kod |
 |---|---|---|---|
 | **1. Avgöra vid osäkerhet** | Efter Enter, när de två bästa träffarna ligger inom 6 poäng från varandra | Välja **en av de högst fem kandidater** som reglerna redan tagit fram. Den svarar med ett nummer. | `Assist.isUncertain`, `Assist.choose` |
-| **2. Föreslå en ny regel** | När ingen regel matchar och användaren trycker *Make a rule for "…"* | Skriva en regel i TOML. Motorn verifierar regeln, och användaren ser den och dess resultat innan den läggs till. | `Assist.proposeRule`, `RuleCheck.check` |
+| **2. Föreslå en ny regel** | När ingen regel matchar och användaren trycker *Make a rule for "…"* | Först: skriva om en fritt formulerad genväg ("make j open my ssh app") till `add <app eller länk> as <namn>`. Annars: skriva en regel i TOML. Motorn verifierar regeln, och användaren ser den och dess resultat innan den läggs till. | `Assist.rewriteShortcut`, `Shortcut`, `Assist.proposeRule`, `RuleCheck.check` |
 
 Modellen körs **aldrig** medan du skriver. Träfflistan kommer alltid enbart från reglerna, aliasen och historiken,
 och tar några millisekunder.
@@ -50,6 +50,25 @@ läge för samma inmatning.
    bort den som vilken regel som helst.
 
 Underkänns förslaget ser du skälen, och inget sparas.
+
+## 2b. Genvägar i egna ord
+
+`add juicessh as j` (eller `lägg till juicessh som j`) kräver ingen modell. `Shortcut` läser kommandot direkt medan
+du skriver och visar *Add "j" → JuiceSSH*. Enter lägger till aliaset `j = "app:com.sonelli.juicessh"` i `[alias]` i
+din `rules.toml`. Namnet får inte vara en standardtrigger, en av dina triggers eller ett alias du redan har.
+
+Skriver du samma sak med egna ord, till exempel `make j open my ssh app`, matchar ingen regel. Trycker du då
+*Make a rule*, frågar Kvick först modellen om kommandot ber om en genväg:
+
+- Prompten innehåller kommandot och namnen på de installerade apparna (högst 150). Namnen är bara appar med
+  startikon, och de lämnar inte telefonen.
+- Modellen svarar med en rad, `add <namn> as <ord>`, eller `no`.
+- Svaret måste följa exakt samma grammatik som när du själv skriver. Annars ignoreras det.
+- Kvick lägger den omskrivna raden i inmatningsrutan. Därefter avgör `Shortcut` precis som när du skriver själv, och
+  du trycker Enter för att lägga till genvägen.
+
+Modellen kan alltså bara formulera om ditt kommando. Den kan inte lägga till något själv. Svarar den `no`, går
+Kvick vidare till regelförslaget nedan.
 
 ## Modeller per plattform
 

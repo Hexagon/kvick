@@ -8,10 +8,14 @@ import android.widget.Toast
 import androidx.core.net.toUri
 import io.github.hexagon.kvick.core.Target
 
-/** Does what a candidate says: opens a link (the app that handles it, or the browser) or starts a timer. */
+/** Does what a candidate says: opens a link (the app that handles it, or the browser), starts an app or a timer. */
 object Runner {
     fun run(context: Context, target: Target): Boolean {
         val intent = when (target) {
+            is Target.App -> context.packageManager.getLaunchIntentForPackage(target.id)
+                ?: return false.also { Toast.makeText(context, R.string.no_app, Toast.LENGTH_SHORT).show() }
+            is Target.Notice -> return false.also { Toast.makeText(context, target.message, Toast.LENGTH_LONG).show() }
+            is Target.AddAlias -> return false // The input box adds it: see LaunchActivity.
             is Target.Open -> Intent(Intent.ACTION_VIEW, target.uri.toUri())
             is Target.Timer -> Intent(AlarmClock.ACTION_SET_TIMER)
                 .putExtra(AlarmClock.EXTRA_LENGTH, target.seconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())

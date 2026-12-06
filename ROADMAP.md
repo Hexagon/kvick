@@ -24,7 +24,8 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [x] Timer, karta
 - [ ] Alarm, ring, sms
 - [ ] Inline-svar: kalkylator, enhetsomvandling
-- [ ] Widget, `PROCESS_TEXT`, dela till Kvick
+- [x] Widget (sökfält på hemskärmen), `PROCESS_TEXT`, dela till Kvick
+- [x] Sök bland installerade appar, genvägar med `add <app> as <namn>`
 - [ ] Import och export av regler, regelpaket från [kvick-rules](https://github.com/Hexagon/kvick-rules)
 - [ ] Release på GitHub, Obtainium och IzzyOnDroid
 

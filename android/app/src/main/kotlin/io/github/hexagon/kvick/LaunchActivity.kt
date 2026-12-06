@@ -83,9 +83,10 @@ class LaunchActivity : ComponentActivity() {
                     store = store,
                     initial = initial,
                     onRun = ::run,
-                    onSettings = { draft ->
+                    onSettings = { draft, pack ->
                         val i = Intent(this, SettingsActivity::class.java)
                         if (draft != null) i.putExtra(SettingsActivity.EXTRA_RULES_DRAFT, draft)
+                        if (pack != null) i.putExtra(SettingsActivity.EXTRA_PACK, pack)
                         startActivity(i)
                         finish()
                     },
@@ -106,7 +107,7 @@ class LaunchActivity : ComponentActivity() {
     /** Runs a candidate; false if the input box should stay open. */
     private fun run(input: String, candidate: Candidate) {
         val store = Store.get(this)
-        if (candidate.target is Target.AddAlias || candidate.target is Target.Notice) return
+        if (candidate.target is Target.AddAlias || candidate.target is Target.Notice || candidate.target is Target.Configure) return
         if (Runner.run(this, candidate.target)) {
             val engine = store.engine()
             lifecycleScope.launch(Dispatchers.IO) { store.record(engine, input, candidate, System.currentTimeMillis()) }
@@ -115,7 +116,7 @@ class LaunchActivity : ComponentActivity() {
     }
 
     private fun refreshIndexIfStale(store: Store) {
-        val owners = store.settings.indexOwners
+        val owners = store.indexOwners
         if (owners.isEmpty() || System.currentTimeMillis() - store.index.updated < GithubIndex.MAX_AGE_MS) return
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching { GithubIndex.fetch(owners) }.onSuccess { store.saveIndex(it) }
@@ -128,8 +129,8 @@ private fun Launcher(
     store: Store,
     initial: String,
     onRun: (String, Candidate) -> Unit,
-    /** Opens the settings; with the rules text plus a draft rule, for "Make a rule" without a model. */
-    onSettings: (String?) -> Unit,
+    /** Opens the settings: with the rules text plus a draft rule ("Make a rule" without a model), or at a pack. */
+    onSettings: (draft: String?, pack: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -154,6 +155,7 @@ private fun Launcher(
                 android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
                 if (error == null) text = t.name
             }
+            is Target.Configure -> onSettings(null, t.pack)
             is Target.Notice -> android.widget.Toast.makeText(context, t.message, android.widget.Toast.LENGTH_LONG).show()
             else -> onRun(text, c)
         }
@@ -175,7 +177,7 @@ private fun Launcher(
     fun proposeRule() {
         if (!modelReady) {
             val engine = store.engine()
-            return onSettings(Shortcut.draft(text, store.readRules(), engine.rules, store.registry))
+            return onSettings(Shortcut.draft(text, store.readRules(), engine.rules, store.registry), null)
         }
         thinking = true
         scope.launch {
@@ -287,7 +289,7 @@ private fun Launcher(
                             unfocusedIndicatorColor = Color.Transparent,
                         ),
                     )
-                    TextButton(onClick = { onSettings(null) }) { Text("⚙", style = MaterialTheme.typography.titleLarge) }
+                    TextButton(onClick = { onSettings(null, null) }) { Text("⚙", style = MaterialTheme.typography.titleLarge) }
                 }
             }
         }

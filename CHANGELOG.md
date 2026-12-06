@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Rule packs in the settings: a list of packs, each with its own page for its settings and commands, and a switch to
+  turn it off. Packs declare their settings (`[[setting]]`: text, list or choice, with a default, a placeholder and
+  required); the GitHub fields and the Wikipedia language moved there. Existing values are kept.
+- A required setting that is not set yet gives a row such as *Set up "gh"*, which opens the pack's settings.
+
 - `c` starts a new Claude chat and `cc` a new Claude Code session, with your text filled in for you to send.
 
 - `a` sets an alarm in the phone's clock app: `a 7`, `a 6:45`, `a 0730`, `a 7pm`, `a 6:45 gym`. New placeholder

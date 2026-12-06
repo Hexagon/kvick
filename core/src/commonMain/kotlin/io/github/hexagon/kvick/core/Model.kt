@@ -9,7 +9,34 @@ data class RulesFile(
     val defaults: Map<String, String> = emptyMap(),
     val alias: Map<String, String> = emptyMap(),
     val rule: List<Rule> = emptyList(),
+    /** Settings a pack offers the user, shown in the app's settings under the pack. */
+    val setting: List<Setting> = emptyList(),
 )
+
+/**
+ * A pack's setting: a value the user sets in the app (under the pack in the settings), used in `open` as
+ * `{key}` like any default. Its [default] applies until the user sets it; empty means unset.
+ */
+@Serializable
+data class Setting(
+    val key: String,
+    val title: String,
+    val description: String = "",
+    /** `text`, `list` (comma separated) or `choice` (one of [options]). */
+    val type: String = TEXT,
+    val default: String = "",
+    val options: List<String> = emptyList(),
+    val placeholder: String = "",
+    /** Needed by the pack's rules: until it is set, its triggers offer a row that opens the setting. */
+    val required: Boolean = false,
+) {
+    companion object {
+        const val TEXT = "text"
+        const val LIST = "list"
+        const val CHOICE = "choice"
+        val types = setOf(TEXT, LIST, CHOICE)
+    }
+}
 
 @Serializable
 data class Pack(
@@ -82,6 +109,12 @@ sealed interface Target {
     @Serializable
     data class AddAlias(val name: String, val value: String, val label: String) : Target {
         override val key get() = "add-alias:$name=$value"
+    }
+
+    /** Opens the settings of a pack, for a setting its rules need ([Setting.required]). */
+    @Serializable
+    data class Configure(val pack: String) : Target {
+        override val key get() = "configure:$pack"
     }
 
     /** Runs nothing: tells the user why (a shortcut that cannot be added, for example). */

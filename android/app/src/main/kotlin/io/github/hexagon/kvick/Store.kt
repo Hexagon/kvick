@@ -18,10 +18,14 @@ import java.io.File
 
 @Serializable
 data class Settings(
-    /** Used for `gh croner` → `<owner>/croner`. */
+    /** Before pack settings (0.1.0-beta.2 and earlier); moved into [values] as github_owner. */
     val githubOwner: String = "",
-    /** Owners whose repositories are indexed, so `gh cr p` finds `croner-py`. */
+    /** Before pack settings; moved into [values] as github_index. */
     val indexOwners: List<String> = emptyList(),
+    /** The values of the packs' settings (`[[setting]]`), by key; used as defaults by the rules. */
+    val values: Map<String, String> = emptyMap(),
+    /** Packs the user turned off. Their triggers stay reserved; the user's own rules may still use them. */
+    val disabledPacks: Set<String> = emptySet(),
     val onboarded: Boolean = false,
     /** Use the on-device model when results are too close to call, and to suggest rules. */
     val useModel: Boolean = true,
@@ -48,8 +52,29 @@ class Store private constructor(private val context: Context) {
     private val usageFile = File(dir, "usage.json")
     private val indexFile = File(dir, "repo-index.json")
 
-    var settings: Settings = read(settingsFile) ?: Settings()
+    var settings: Settings = migrate(read(settingsFile) ?: Settings())
         private set
+
+    /** Settings from before pack settings: GitHub's two fields become the github pack's values. */
+    private fun migrate(s: Settings): Settings {
+        if (s.githubOwner.isBlank() && s.indexOwners.isEmpty()) return s
+        val moved = buildMap {
+            if (s.githubOwner.isNotBlank()) put("github_owner", s.githubOwner.trim())
+            if (s.indexOwners.isNotEmpty()) put("github_index", s.indexOwners.joinToString(", "))
+        }
+        return s.copy(githubOwner = "", indexOwners = emptyList(), values = moved + s.values)
+    }
+
+    /** The owners whose repositories are indexed (the github pack's setting). */
+    val indexOwners: List<String>
+        get() = settings.values["github_index"].orEmpty().split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** Saves the values of a pack's settings; blank removes a value, so the pack's default applies. */
+    fun saveValues(changed: Map<String, String>) {
+        val next = settings.values.toMutableMap()
+        changed.forEach { (k, v) -> if (v.isBlank()) next.remove(k) else next[k] = v.trim() }
+        saveSettings(settings.copy(values = next))
+    }
     var index: RepoIndex = read(indexFile) ?: RepoIndex()
         private set
     private var usage: Usage = read(usageFile) ?: Usage()
@@ -58,7 +83,8 @@ class Store private constructor(private val context: Context) {
     var rulesError: String? = null
         private set
 
-    private val packs: List<RulesFile> by lazy {
+    /** The default packs, in file order: their rules, triggers and settings. */
+    val packs: List<RulesFile> by lazy {
         val names = context.assets.list("packs").orEmpty().filter { it.endsWith(".toml") }.sorted()
         names.map { RuleSet.parse(context.assets.open("packs/$it").bufferedReader().readText()) }
     }
@@ -92,7 +118,7 @@ class Store private constructor(private val context: Context) {
 
     private fun build(): Kvick {
         val fromSettings = RulesFile(
-            defaults = buildMap { if (settings.githubOwner.isNotBlank()) put("github_owner", settings.githubOwner.trim()) },
+            defaults = settings.values.filterValues { it.isNotBlank() },
         )
         val user = try {
             rulesError = null
@@ -103,7 +129,7 @@ class Store private constructor(private val context: Context) {
         }
         val repos = index.repos.map { Repo(it.owner, it.name, it.description) }
         return Kvick(
-            RuleSet(packs, listOfNotNull(fromSettings, user)),
+            RuleSet(packs.filter { it.pack?.name !in settings.disabledPacks }, listOfNotNull(fromSettings, user)),
             mapOf("github_repo" to GithubRepoResolver { repos }),
             usage,
             { apps },
@@ -135,6 +161,9 @@ class Store private constructor(private val context: Context) {
     fun addAlias(name: String, value: String): String? =
         saveRules(Shortcut.addAlias(readRules(), name, value, "Added from the command line, ${java.time.LocalDate.now()}"))
 
+    fun setPackEnabled(name: String, on: Boolean) =
+        saveSettings(settings.copy(disabledPacks = if (on) settings.disabledPacks - name else settings.disabledPacks + name))
+
     fun saveSettings(s: Settings) {
         settings = s
         write(settingsFile, s)
@@ -160,9 +189,6 @@ class Store private constructor(private val context: Context) {
         write(usageFile, usage)
         engine = null
     }
-
-    val packTriggers: List<Pair<String, String>>
-        get() = packs.flatMap { p -> p.rule.map { it.trigger to (it.description ?: "") } }
 
     private inline fun <reified T> read(f: File): T? = try {
         if (f.exists()) json.decodeFromString<T>(f.readText()) else null

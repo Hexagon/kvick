@@ -72,6 +72,7 @@ class SettingsActivity : ComponentActivity() {
                         openAssistantSettings = ::openAssistantSettings,
                         addTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::addTile else null,
                         draft = intent.getStringExtra(EXTRA_RULES_DRAFT),
+                        initialPack = intent.getStringExtra(EXTRA_PACK),
                         tryIt = { startActivity(Intent(this, LaunchActivity::class.java).setAction(ACTION_TRY)); finish() },
                     )
                 }
@@ -106,6 +107,9 @@ class SettingsActivity : ComponentActivity() {
 
         /** The user's rules.toml with a draft added ("Make a rule" without a model): shown, saved only on Save. */
         const val EXTRA_RULES_DRAFT = "io.github.hexagon.kvick.RULES_DRAFT"
+
+        /** Opens the settings at this pack ("Set up gh" in the input box). */
+        const val EXTRA_PACK = "io.github.hexagon.kvick.PACK"
     }
 }
 
@@ -116,26 +120,20 @@ private fun SettingsScreen(
     openAssistantSettings: () -> Unit,
     addTile: (() -> Unit)?,
     draft: String?,
+    initialPack: String?,
     tryIt: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
     val context = LocalContext.current
 
-    var owner by remember { mutableStateOf(store.settings.githubOwner) }
-    var indexOwners by remember { mutableStateOf(store.settings.indexOwners.joinToString(", ")) }
-    var indexState by remember { mutableStateOf(indexSummary(store.index)) }
+    var openPack by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialPack) }
     var rules by remember { mutableStateOf(draft ?: store.readRules()) }
     val draftNote = stringResource(R.string.rules_draft)
     var rulesState by remember { mutableStateOf(if (draft != null) draftNote else null) }
     val rulesView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     if (draft != null) androidx.compose.runtime.LaunchedEffect(Unit) { rulesView.bringIntoView() }
     var cleared by remember { mutableIntStateOf(0) }
-
-    fun saveGithub() {
-        val owners = indexOwners.split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() }
-        store.saveSettings(store.settings.copy(githubOwner = owner.trim(), indexOwners = owners))
-    }
 
     Column(
         Modifier
@@ -144,6 +142,11 @@ private fun SettingsScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        val pack = openPack?.let { name -> store.packs.firstOrNull { it.pack?.name == name } }
+        if (pack != null) {
+            PackScreen(store, pack) { openPack = null }
+            return@Column
+        }
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(R.string.tagline), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -170,24 +173,9 @@ private fun SettingsScreen(
         Text(stringResource(R.string.select_hint), style = MaterialTheme.typography.bodySmall)
         Button(onClick = tryIt) { Text(stringResource(R.string.try_button)) }
 
-        Section(stringResource(R.string.github_title))
-        Text(stringResource(R.string.github_text), style = MaterialTheme.typography.bodySmall)
-        OutlinedTextField(owner, { owner = it }, label = { Text(stringResource(R.string.github_owner)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(indexOwners, { indexOwners = it }, label = { Text(stringResource(R.string.github_index)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Text(indexState, style = MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                saveGithub()
-                indexState = "…"
-                scope.launch {
-                    indexState = withContext(Dispatchers.IO) {
-                        runCatching { GithubIndex.fetch(store.settings.indexOwners) }
-                            .map { store.saveIndex(it); indexSummary(it) }
-                            .getOrElse { it.message ?: it.toString() }
-                    }
-                }
-            }) { Text(stringResource(R.string.github_save)) }
-        }
+        Section(stringResource(R.string.packs_title))
+        Text(stringResource(R.string.packs_text), style = MaterialTheme.typography.bodySmall)
+        PackList(store.packs, store.settings.disabledPacks) { openPack = it }
 
         Section(stringResource(R.string.rules_title))
         Text(stringResource(R.string.rules_text), style = MaterialTheme.typography.bodySmall)
@@ -203,11 +191,6 @@ private fun SettingsScreen(
             Button(onClick = { rulesState = store.saveRules(rules) ?: "✓" }) { Text(stringResource(R.string.rules_save)) }
             OutlinedButton(onClick = { uri.openUri("https://kvick.56k.guru/rules/") }) { Text(stringResource(R.string.rules_help)) }
         }
-        Text(
-            stringResource(R.string.default_triggers) + "\n" +
-                store.packTriggers.distinctBy { it.first }.joinToString("\n") { "${it.first} — ${it.second}" },
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-        )
 
         Section(stringResource(R.string.model_title))
         Text(stringResource(R.string.model_text), style = MaterialTheme.typography.bodySmall)
@@ -254,6 +237,6 @@ private fun Section(title: String) {
     Text(title, style = MaterialTheme.typography.titleMedium)
 }
 
-private fun indexSummary(i: RepoIndex): String =
+internal fun indexSummary(i: RepoIndex): String =
     if (i.updated == 0L) "No repositories indexed yet."
     else "${i.repos.size} repositories, updated ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(i.updated))}."

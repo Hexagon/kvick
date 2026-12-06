@@ -115,3 +115,26 @@ En regel med bara bokstavlig text (`pattern = "feed"`) slår en regel med platsh
 `gh hexagon/feed`. Underkommandon är lika permanenta som triggers. Lägg därför till dem sparsamt, och bara där
 ordet är självklart.
 
+## Paketinställningar
+
+Ett paket deklarerar vad användaren kan ställa in med `[[setting]]`. Appen bygger en undermeny per paket av det, under
+*Rule packs* i inställningarna. Förebilder är preferences i Raycast-tillägg, konfigurationen av Alfred-workflows och
+inställningarna i Ulauncher-tillägg.
+
+```toml
+[[setting]]
+key = "github_owner"      # används som {github_owner} i open; unik över alla paket och byter aldrig namn
+title = "Your GitHub user or organization"
+description = "gh croner opens <this>/croner."
+type = "text"             # text | list (kommaseparerad) | choice (med options = [...])
+default = ""              # gäller tills användaren sätter ett värde
+placeholder = "hexagon"
+required = true           # tills den är satt ger paketets triggers en rad som öppnar inställningen
+```
+
+Värdena läggs i lager. Först kommer paketets `default`, sedan användarens värde i appen och sist `[defaults]` i
+användarens `rules.toml`. Ett senare lager vinner.
+
+Användaren kan också stänga av ett helt paket på sin telefon. Paketets triggers är fortfarande reserverade och kan
+användas i egna regler.
+

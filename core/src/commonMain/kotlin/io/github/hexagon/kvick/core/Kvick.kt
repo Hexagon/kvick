@@ -23,6 +23,7 @@ class Kvick(
         found += Shortcut.candidates(text, this, apps(), registry)
         found += aliases(text)
         found += ruleMatches(text)
+        found += setupRows(text)
         found += appMatches(text)
         found += history(text, now)
         val ranked = found
@@ -55,6 +56,15 @@ class Kvick(
                 Candidate(name, display(value), Target.Open(value), score, Candidate.Source.ALIAS)
             }
         }
+    }
+
+    /** `gh …` before the GitHub user name is set: a row that opens the github pack's settings. Below real results. */
+    private fun setupRows(text: String): List<Candidate> {
+        val trigger = text.substringBefore(' ').lowercase()
+        if (trigger in rules.overridden) return emptyList()
+        return rules.unsetRequired[trigger].orEmpty().map { (pack, st) ->
+            Candidate("Set up “$trigger”: ${st.title}", st.description.ifBlank { "Opens the settings of the $pack pack" }, Target.Configure(pack), 45.0, Candidate.Source.COMMAND)
+        }.distinctBy { it.title }
     }
 
     /** Installed apps whose name starts with what is typed, word by word or run together. Below a rule's match. */

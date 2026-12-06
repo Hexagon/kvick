@@ -16,7 +16,7 @@ object Runner {
             is Target.App -> context.packageManager.getLaunchIntentForPackage(target.id)
                 ?: return false.also { Toast.makeText(context, R.string.no_app, Toast.LENGTH_SHORT).show() }
             is Target.Notice -> return false.also { Toast.makeText(context, target.message, Toast.LENGTH_LONG).show() }
-            is Target.AddAlias -> return false // The input box adds it: see LaunchActivity.
+            is Target.AddAlias, is Target.Configure -> return false // The input box does these: see LaunchActivity.
             is Target.Settings -> return SettingsScreens.intents(target.page).any { start(context, it) }
                 .also { if (!it) Toast.makeText(context, R.string.no_app, Toast.LENGTH_SHORT).show() }
             is Target.Open -> Intent(Intent.ACTION_VIEW, target.uri.toUri())

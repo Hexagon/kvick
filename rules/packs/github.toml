@@ -1,9 +1,23 @@
 # GitHub. The rules resolve with "github_repo": the app's repository index, matched word by word, and
-# <github_owner>/<words> as a guess. github_owner is set by the user on the device.
+# <github_owner>/<words> as a guess. The user sets github_owner and github_index in the app, under this pack.
 [pack]
 name = "github"
 description = "Repositories, issues, pull requests and CI on GitHub."
 tags = ["dev", "github"]
+
+[[setting]]
+key = "github_owner"
+title = "Your GitHub user or organization"
+description = "gh croner opens <this>/croner."
+placeholder = "hexagon"
+required = true
+
+[[setting]]
+key = "github_index"
+title = "Owners to index"
+type = "list"
+description = "Their public repositories are fetched from the GitHub API once a day, so gh cr p finds croner-py. Only these names are sent."
+placeholder = "hexagon, denoland"
 
 [[rule]]
 trigger = "gh"

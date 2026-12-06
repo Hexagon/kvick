@@ -30,10 +30,10 @@ object Assist {
      * [UNCERTAIN_GAP], and the best one not an exact alias, and not something the user chose for this input before.
      */
     fun isUncertain(candidates: List<Candidate>, input: String, usage: Usage): Boolean {
-        val real = candidates.filter { it.source != Candidate.Source.SEARCH }
+        if (candidates.firstOrNull()?.source == Candidate.Source.COMMAND) return false
+        val real = candidates.filter { it.source != Candidate.Source.SEARCH && it.source != Candidate.Source.COMMAND }
         if (real.size < 2) return false
         val (a, b) = real
-        if (a.source == Candidate.Source.COMMAND) return false
         if (a.source == Candidate.Source.ALIAS && a.score >= 100.0) return false
         if (usage.inputMatch(a.target.key, input) >= 1.0) return false
         return a.score - b.score < UNCERTAIN_GAP
@@ -41,7 +41,7 @@ object Assist {
 
     /** Asks the model to pick among the (at most 5) best candidates. Null when it gives no clear answer. */
     suspend fun choose(model: LocalModel, input: String, candidates: List<Candidate>): Candidate? {
-        val options = candidates.filter { it.source != Candidate.Source.SEARCH }.take(5)
+        val options = candidates.filter { it.source != Candidate.Source.SEARCH && it.source != Candidate.Source.COMMAND }.take(5)
         if (options.size < 2) return options.firstOrNull()
         val answer = model.complete(choosePrompt(input, options)) ?: return null
         val n = Regex("\\d+").find(answer)?.value?.toIntOrNull() ?: return null

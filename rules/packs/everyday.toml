@@ -3,8 +3,12 @@ name = "everyday"
 description = "Timers, alarms, maps and lookups."
 tags = ["everyday"]
 
-[defaults]
-wikipedia_lang = "en"     # set to "sv" etc. in your own rules.toml
+[[setting]]
+key = "wikipedia_lang"
+title = "Wikipedia language"
+description = "The language edition w and wp search: en, sv, de …"
+default = "en"
+placeholder = "en"
 
 [[rule]]
 trigger = "t"

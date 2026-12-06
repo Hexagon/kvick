@@ -29,18 +29,25 @@
     <string name="widget_description">Opens Kvick with the keyboard up</string>
     <string name="widget_hint">kvick…</string>
 
-    <string name="github_title">GitHub</string>
-    <string name="github_text">With your user name, \"gh croner\" opens your-name/croner. With owners to index, \"gh cr p\" finds croner-py. The index is fetched from the GitHub API once a day; nothing is sent but the owner names.</string>
-    <string name="github_owner">Your GitHub user or organization</string>
-    <string name="github_index">Owners to index (comma separated)</string>
-    <string name="github_save">Save and refresh index</string>
+    <string name="packs_title">Rule packs</string>
+    <string name="packs_text">The default commands, by pack. Tap a pack for its commands and its settings, such as your GitHub user name.</string>
+    <string name="pack_has_settings">%1$d settings</string>
+    <string name="pack_settings">Settings</string>
+    <string name="pack_use">Use this pack</string>
+    <string name="pack_off">off</string>
+    <string name="pack_off_text">Its commands are off on this phone. Its triggers stay reserved, so your own rules can still use them.</string>
+    <string name="setting_required">Needed by this pack\'s commands.</string>
+    <string name="pack_commands">Commands</string>
+    <string name="pack_save">Save</string>
+    <string name="pack_saved">✓ Saved</string>
+    <string name="setting_list_hint">Comma separated.</string>
+    <string name="setting_default">Default: %1$s.</string>
 
     <string name="rules_title">Your rules</string>
-    <string name="rules_text">Your own rules.toml. A trigger you define here replaces the default one on this device. The default triggers are below.</string>
+    <string name="rules_text">Your own rules.toml. A trigger you define here replaces the default one on this device. The default ones are under Rule packs.</string>
     <string name="rules_draft">A draft rule is at the end. Change its link, then tap Save; leave without saving to drop it.</string>
     <string name="rules_save">Save</string>
     <string name="rules_help">Syntax</string>
-    <string name="default_triggers">Default triggers:</string>
 
     <string name="thinking">Asking the on-device model…</string>
     <string name="make_rule">Make a rule for “%1$s”</string>

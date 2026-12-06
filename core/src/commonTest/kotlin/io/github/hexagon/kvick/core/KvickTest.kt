@@ -144,3 +144,61 @@ class KvickTest {
         assertEquals(0.0, Fuzzy.score(listOf("py", "croner"), "croner-py"))
     }
 }
+
+class PackSettingTest {
+    private val pack = """
+        [pack]
+        name = "everyday"
+
+        [[setting]]
+        key = "wikipedia_lang"
+        title = "Wikipedia language"
+        default = "en"
+
+        [[rule]]
+        trigger = "w"
+        args = "q..."
+        open = "https://{wikipedia_lang}.wikipedia.org/w/index.php?search={q|join:+}"
+    """.trimIndent()
+
+    @Test fun defaultThenUserValue() {
+        val k = Kvick(RuleSet(listOf(RuleSet.parse(pack))))
+        kotlin.test.assertEquals(Target.Open("https://en.wikipedia.org/w/index.php?search=x"), k.top("w x", 0)?.target)
+        val user = RulesFile(defaults = mapOf("wikipedia_lang" to "sv"))
+        val k2 = Kvick(RuleSet(listOf(RuleSet.parse(pack)), listOf(user)))
+        kotlin.test.assertEquals(Target.Open("https://sv.wikipedia.org/w/index.php?search=x"), k2.top("w x", 0)?.target)
+    }
+
+    @Test fun badSettings() {
+        kotlin.test.assertFailsWith<RulesException> { RuleSet.parse("[[setting]]\nkey = \"Bad Key\"\ntitle = \"x\"") }
+        kotlin.test.assertFailsWith<RulesException> { RuleSet.parse("[[setting]]\nkey = \"a\"\ntitle = \"x\"\ntype = \"choice\"") }
+    }
+}
+
+class RequiredSettingTest {
+    private val pack = RuleSet.parse(
+        """
+        [pack]
+        name = "github"
+
+        [[setting]]
+        key = "github_owner"
+        title = "Your GitHub user"
+        required = true
+
+        [[rule]]
+        trigger = "gh"
+        args = "repo..."
+        open = "https://github.com/{github_owner}/{repo}"
+        """.trimIndent(),
+    )
+
+    @Test fun offersSetupUntilSet() {
+        val unset = Kvick(RuleSet(listOf(pack)))
+        assertTrue(unset.suggest("gh croner", 0).any { it.target == Target.Configure("github") })
+        assertTrue(unset.suggest("yt x", 0).none { it.target is Target.Configure })
+        val set = Kvick(RuleSet(listOf(pack), listOf(RulesFile(defaults = mapOf("github_owner" to "hexagon")))))
+        assertTrue(set.suggest("gh croner", 0).none { it.target is Target.Configure })
+        assertEquals(Target.Open("https://github.com/hexagon/croner"), set.top("gh croner", 0)?.target)
+    }
+}

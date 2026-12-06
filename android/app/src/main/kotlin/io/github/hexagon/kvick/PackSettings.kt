@@ -1,0 +1,162 @@
+package io.github.hexagon.kvick
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import io.github.hexagon.kvick.core.RulesFile
+import io.github.hexagon.kvick.core.Setting
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** The rule packs, one row each: name, triggers, and how many settings it has. A tap opens [PackScreen]. */
+@Composable
+fun PackList(packs: List<RulesFile>, disabled: Set<String>, onOpen: (String) -> Unit) {
+    Column {
+        packs.forEach { p ->
+            val name = p.pack?.name ?: return@forEach
+            val triggers = p.rule.map { it.trigger }.distinct().joinToString("  ")
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpen(name) }.padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (name in disabled) name + " · " + stringResource(R.string.pack_off) else name,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (name in disabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(triggers, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+                    if (p.setting.isNotEmpty()) {
+                        Text(
+                            stringResource(R.string.pack_has_settings, p.setting.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                Text("›", style = MaterialTheme.typography.titleLarge)
+            }
+            HorizontalDivider()
+        }
+    }
+}
+
+/**
+ * One pack: its settings, generated from its `[[setting]]` declarations, and its commands (the examples). A pack
+ * whose rules use the GitHub repository index also shows the index and refreshes it on save.
+ */
+@Composable
+fun PackScreen(store: Store, pack: RulesFile, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    val scope = rememberCoroutineScope()
+    val values = remember { mutableStateMapOf<String, String>().apply { pack.setting.forEach { put(it.key, store.settings.values[it.key].orEmpty()) } } }
+    var saved by remember { mutableStateOf<String?>(null) }
+    val usesIndex = pack.rule.any { it.resolve == "github_repo" }
+    var indexState by remember { mutableStateOf(indexSummary(store.index)) }
+    val savedText = stringResource(R.string.pack_saved)
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = onBack, modifier = Modifier.padding(start = 0.dp)) { Text("‹ " + stringResource(R.string.settings)) }
+        Text(pack.pack?.name.orEmpty(), style = MaterialTheme.typography.headlineSmall)
+        pack.pack?.description?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        val name = pack.pack?.name.orEmpty()
+        var enabled by remember { mutableStateOf(name !in store.settings.disabledPacks) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Switch(enabled, { enabled = it; store.setPackEnabled(name, it) })
+            Text(stringResource(R.string.pack_use), modifier = Modifier.padding(start = 12.dp))
+        }
+        if (!enabled) Text(stringResource(R.string.pack_off_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        if (pack.setting.isNotEmpty()) {
+            Text(stringResource(R.string.pack_settings), style = MaterialTheme.typography.titleMedium)
+            pack.setting.forEach { st -> SettingField(st, values[st.key].orEmpty()) { values[st.key] = it; saved = null } }
+            if (usesIndex) Text(indexState, style = MaterialTheme.typography.bodySmall)
+            Button(onClick = {
+                store.saveValues(values.toMap())
+                saved = savedText
+                if (usesIndex && store.indexOwners.isNotEmpty()) {
+                    indexState = "…"
+                    scope.launch {
+                        indexState = withContext(Dispatchers.IO) {
+                            runCatching { GithubIndex.fetch(store.indexOwners) }
+                                .map { store.saveIndex(it); indexSummary(it) }
+                                .getOrElse { it.message ?: it.toString() }
+                        }
+                    }
+                }
+            }) { Text(stringResource(R.string.pack_save)) }
+            saved?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+        }
+
+        Text(stringResource(R.string.pack_commands), style = MaterialTheme.typography.titleMedium)
+        pack.rule.forEach { r ->
+            r.examples.forEach { ex ->
+                Column {
+                    Text(ex.input, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace))
+                    Text(r.description.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingField(st: Setting, value: String, onChange: (String) -> Unit) {
+    Column {
+        when (st.type) {
+            Setting.CHOICE -> {
+                Text(st.title, style = MaterialTheme.typography.bodyLarge)
+                st.options.forEach { opt ->
+                    val selected = (value.ifBlank { st.default }) == opt
+                    Row(
+                        Modifier.fillMaxWidth().selectable(selected, onClick = { onChange(opt) }).padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected, onClick = null)
+                        Text(opt, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+            else -> OutlinedTextField(
+                value,
+                onChange,
+                label = { Text(st.title) },
+                placeholder = { Text(st.placeholder.ifBlank { st.default }) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        val hint = listOfNotNull(
+            st.description.takeIf { it.isNotBlank() },
+            if (st.required && value.isBlank()) stringResource(R.string.setting_required) else null,
+            if (st.type == Setting.LIST) stringResource(R.string.setting_list_hint) else null,
+            st.default.takeIf { it.isNotBlank() }?.let { stringResource(R.string.setting_default, it) },
+        ).joinToString(" ")
+        if (hint.isNotBlank()) Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

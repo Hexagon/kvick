@@ -30,7 +30,7 @@ class SuggestionProvider : ContentProvider() {
         if (store.apps.isEmpty()) store.loadApps()
         val icon = "android.resource://${context!!.packageName}/${R.mipmap.ic_launcher}"
         results(store.engine().suggest(input, System.currentTimeMillis())).forEachIndexed { i, c ->
-            cursor.addRow(arrayOf(i, c.title, c.subtitle, icon, ACTION, c.title, input, SearchManager.SUGGEST_NEVER_MAKE_SHORTCUT))
+            cursor.addRow(arrayOf<Any>(i, c.title, c.subtitle, icon, ACTION, c.title, input, SearchManager.SUGGEST_NEVER_MAKE_SHORTCUT))
         }
         return cursor
     }

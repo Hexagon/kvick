@@ -8,7 +8,7 @@ genomskinlig `Activity` där tangentbordet redan är uppe.
 | 1 | **Digital assistent** (`RoleManager.ROLE_ASSISTANT` + `VoiceInteractionService`) | 1 gest | Svep från nedre hörnet eller långtryck på hemknappen/strömknappen. Ersätter Gemini som standardassistent. **Detta är huvudvägen.** |
 | 2 | **Snabbinställningsruta** (`TileService`) | 2 | Svep ner och tryck. Fungerar på alla tillverkare. |
 | 3 | **Quick Tap / Back Tap** (Pixel, vissa ROM:ar) | 1 | Dubbeltryck på telefonens baksida öppnar appen. Kräver ingen kod. |
-| 4 | **Hemskärmswidget** | 1 | Ett sökfält i samma stil som Googles. |
+| 4 | **Hemskärmswidget** | 1 | Ett sökfält i samma stil som Googles. Planerat: ett utgråat förslag (som platshållaren i rutan) i stället för texten "Kvick". Byts när Kvick har körts, och när widgeten uppdateras av systemet; ingen egen timer som drar batteri. |
 | 5 | **App-genvägar** (långtryck på ikonen) | 2 | Statiska genvägar till "Ny regel" och "Senaste". |
 | 6 | **`ACTION_PROCESS_TEXT`** | 2 | Markera text i valfri app, välj "Kvick" och kör den markerade texten som kommando. |
 | 7 | **Dela till Kvick** (`ACTION_SEND`) | 2 | Dela en URL och spara den som alias: "spara som `cr`". |
@@ -23,6 +23,10 @@ genomskinlig `Activity` där tangentbordet redan är uppe.
   höger-svep på en rad öppnar alternativen.
 - Rutan stängs själv när ett kommando har körts (`finishAndRemoveTask()`), så
   den lämnar inga spår i listan över senaste appar.
+- **Slumpad platshållare (planerat).** I stället för alltid `gh croner` visar den tomma rutan ett exempel som
+  fungerar just där, valt slumpvis varje gång rutan öppnas: ur användarens historik (det som körts mer än en
+  gång), egna alias och `examples` i de påslagna paketen. Det lär ut kommandon utan en hjälpsida. Samma i
+  Windows-appen.
 - Använd inte `SYSTEM_ALERT_WINDOW`. Behörigheten behövs inte och skrämmer
   användare.
 

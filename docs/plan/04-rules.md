@@ -91,6 +91,23 @@ examples = [                       # körs som tester mot core
 - Den här filen är **källan till sanningen** för syntaxen tills `core/` har
   en parser. Därefter gäller parserns tester.
 
+## Mellanslag i stället för `/` (planerat)
+
+`/` är krångligt att skriva på telefonens tangentbord. Där ett värde har delar som skiljs med `/` ska mellanslag
+räcka: `gh cross-org image` ska ge `cross-org/image`, precis som `gh cross-org/image`.
+
+- Det gäller resolvers med sådana delar: `github_repo` (`ägare/repo`), och senare till exempel npm-scope
+  (`npm types node` → `@types/node`). En mall som saknar resolver fylls i som i dag.
+- Varje sätt att dela upp orden blir en kandidat: `hexagon/cross-org-image`, `cross-org/image` och så vidare.
+- Rankningen avgör vilken kandidat som kommer först. Är det första ordet en känd ägare (i repo-indexet, i
+  historiken eller `github_owner`) vinner `ägare/resten`. Finns `<github_owner>/<allt>` i indexet vinner den.
+  Annars kommer gissningen med det första ordet som ägare före gissningen med standardägaren, när ordet innehåller
+  `-` eller ser ut som ett användarnamn och inte som en del av ett reponamn. Ett val som användaren gjort lärs in
+  som vanligt.
+- I dag ligger `cross-org/image` under `hexagon/cross-org-image` (0,45 mot 0,5), så det första ordet används bara
+  som ägare när standardägarens repo saknas.
+- Exempel läggs till i github-paketet i kvick-rules: `{ input = "gh denoland deno", open = "https://github.com/denoland/deno" }` (fungerar inte i dag).
+
 ## Genvägar från inmatningsrutan
 
 `add <vad> as <namn>` (svenska: `lägg till <vad> som <namn>`) lägger till ett alias utan att du behöver öppna
@@ -102,6 +119,22 @@ examples = [                       # körs som tester mot core
 - `<namn>` får inte vara en standardtrigger, en egen trigger eller ett befintligt alias. Standardtriggers tar du
   över själv, i `rules.toml`.
 - Appar hittas också direkt: `juice` ger JuiceSSH, men rankas under regelträffar.
+
+## Regeleditor i inställningarna (planerat)
+
+I dag redigeras egna regler som rå TOML. En editor i inställningarna ska göra det utan att man kan syntaxen.
+
+- **Listor:** genvägar (`[alias]`) och regler, var för sig, med sökning. Paketens regler visas också, utan att
+  kunna ändras, med en knapp för att ta över en trigger som en egen regel.
+- **Formulär per regel:** trigger, mönster eller argument, vad som ska hända (öppna länk med mall, timer, alarm,
+  inställningar, app), beskrivning. Platshållarna i mönstret listas och kan stoppas in i länken med ett tryck.
+- **Testrad:** ett fält där man skriver en inmatning och direkt ser vad regeln ger, via `RuleCheck`. Spara går
+  bara när regeln är giltig och exemplet fungerar.
+- **`rules.toml` är fortfarande sanningen.** Editorn skriver till filen och behåller kommentarer och ordning
+  (samma teknik som `Shortcut.addAlias`). Rå TOML finns kvar som *Avancerat*, för synk och för det formuläret
+  inte täcker.
+- Logiken (läsa, ändra och skriva tillbaka en regel i texten) ligger i `core/`, så att Windows-appen och senare
+  webbläsartillägget får samma editor. Bara formuläret är plattformsspecifikt.
 
 ## Åtgärder
 

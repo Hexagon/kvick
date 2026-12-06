@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.0-beta.10
+
+- The same as 0.1.0-beta.9, which has no files: its Android build failed.
+
 ## 0.1.0-beta.9
 
 - Android, experiment: Kvick's results in the phone's own search. Samsung Finder (and other search apps that read Android's global search suggestions) can list Kvick among the apps it searches; a tapped result runs as Enter would. Only the system's search apps may read them, and nothing leaves the phone. Not yet checked on One UI 8: tell us if Kvick shows up in Finder's list of apps to search.

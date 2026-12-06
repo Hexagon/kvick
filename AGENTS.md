@@ -34,5 +34,7 @@ Kvick består av tre repon. Det här är huvudrepot.
   användningar kräver att dokumentet uppdateras och att användaren frågas. `foss` får inte få Google-beroenden.
 - Ändras funktioner, syntax eller roadmap i `docs/plan/` eller `ROADMAP.md`, uppdatera motsvarande sida i
   kvick-site (se tabellen i dess AGENTS.md) eller skapa en issue där.
+- `CONTRIBUTING.md` här, i kvick-rules och kvick-site speglar `kvick-site/src/contributing/`. Ändras byggkommandon,
+  principer eller licenser, uppdatera dem i samma arbetspass.
 - Planerat arbete finns i [ROADMAP.md](ROADMAP.md). Bocka av eller uppdatera
   punkterna i samma ändring.

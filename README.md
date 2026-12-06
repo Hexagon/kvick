@@ -75,6 +75,11 @@ scripts/sync-rules.sh                            # fetch the packs from kvick-ru
 
 Release: tag `vX.Y.Z` (see [07-publishing.md](docs/plan/07-publishing.md)). The workflow builds the APKs and writes the release notes from [CHANGELOG.md](CHANGELOG.md).
 
+## Contributing
+
+Bug reports, rule packs and code are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and
+[kvick.56k.guru/contributing](https://kvick.56k.guru/contributing/).
+
 ## License
 
 | Part | License |

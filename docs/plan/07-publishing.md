@@ -18,8 +18,8 @@ F-Droid-granskning) pågår parallellt.
 
 ## Steg 0: förberedelser (görs en gång)
 
-- [ ] **Paketnamn: `io.github.hexagon.kvick`.** Det går inte att ändra efter första publiceringen. Det är kopplat
-      till GitHub-kontot, vilket Play och F-Droid godtar. Vill du hellre ha en domän (`guru.k56.kvick`), byt nu.
+- [x] **Paketnamn (app-id): `guru.k56.kvick`.** Det kan aldrig ändras. `56k.guru` baklänges är ogiltigt, eftersom
+      varje del måste börja med en bokstav. Kodens paket (`namespace`) är fortfarande `io.github.hexagon.kvick`.
 - [ ] **Uppladdningsnyckel:**
       `keytool -genkeypair -v -keystore upload.jks -alias kvick -keyalg RSA -keysize 4096 -validity 10000`.
       Spara nyckeln och lösenorden på två ställen, till exempel i en lösenordshanterare och offline. Utan nyckeln går

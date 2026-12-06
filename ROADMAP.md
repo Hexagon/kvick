@@ -9,7 +9,7 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [ ] Licens för `core/` och kommande plattformar
 - [x] `core/`: alias, mallregler, TOML (tomlkt), rankning med inlärning, tester mot alla paketexempel
 - [x] Namn Kvick, domän kvick.56k.guru
-- [ ] Paketnamn `io.github.hexagon.kvick` (bekräfta före första release)
+- [x] Paketnamn (app-id) `guru.k56.kvick`, registrerat i Android Developer Console
 
 ## Fas 1 – MVP för eget bruk
 - [x] Inmatningsruta (Compose) med tangentbordet uppe direkt

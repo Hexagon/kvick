@@ -23,7 +23,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.hexagon.kvick"
+        // The app id, registered in the Android Developer Console: never change it. The code's package (namespace)
+        // is separate and may stay io.github.hexagon.kvick.
+        applicationId = "guru.k56.kvick"
         minSdk = 29 // Android 10: RoleManager, to see whether Kvick is the assistant
         targetSdk = 37
         versionCode = (findProperty("kvick.versionCode") as String?)?.toInt() ?: 1

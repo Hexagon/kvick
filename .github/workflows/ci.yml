@@ -18,12 +18,13 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: The bundled rules match kvick-rules' registry
-        run: python3 - <<'PY'
+        run: |
+          python3 - <<'PY'
           import tomllib, pathlib
           reg = tomllib.loads(pathlib.Path("rules/triggers.toml").read_text())["triggers"]
           for p in pathlib.Path("rules/packs").glob("*.toml"):
               for r in tomllib.loads(p.read_text()).get("rule", []):
-                  assert r["trigger"] in reg, f"{p.name}: {r['trigger']} not registered"
+                  assert r["trigger"] in reg, p.name + ": " + r["trigger"] + " not registered"
           print("ok")
           PY
       - name: Engine tests, lint and both builds

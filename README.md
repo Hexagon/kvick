@@ -1,61 +1,73 @@
 # Kvick
 
-> En gest, några tecken, rätt sak händer.
+> One gesture, a few letters, the right thing happens.
 
-Kvick snabbstartar saker med korta kommandon: `gh croner py` öppnar
-`github.com/hexagon/croner-py`. Kvick lär sig av hur du använder den och
-tolkar allt lokalt. En språkmodell på enheten tar bara de fall som reglerna
-inte klarar.
+Kvick is a command launcher for Android. Short commands start things: `gh croner py` opens
+`github.com/hexagon/croner-py`, `t 5m` starts a timer, `a 7:30` sets an alarm, `s hotspot` opens the hotspot
+settings. Kvick learns from how you use it and interprets everything on the device. An on-device language model
+(Gemini Nano, where available) only handles what the rules cannot.
 
-**Status:** första versionen av Android-appen är byggd men inte släppt. Fokus ligger helt på Android. Windows,
-Linux och ett Chrome/Edge-tillägg kommer senare i samma repo.
+**Status:** beta, Android only. Windows, Linux and a Chrome/Edge extension come later, in this repo.
+Website: [kvick.56k.guru](https://kvick.56k.guru).
 
-## Repon
+## Quick install
 
-| Repo | Innehåll |
+1. On the phone, open the [latest release](https://github.com/Hexagon/kvick/releases) and download
+   `kvick-<version>.apk` (with the on-device model) or `kvick-<version>-foss.apk` (no Google code).
+2. Open the file and allow installs from your browser when Android asks. If Play Protect warns, choose
+   **More details → Install anyway**.
+3. Open Kvick once and pick a way to open it: the assistant gesture (recommended) or the home screen search bar.
+
+Requires Android 10 or later. For automatic updates, add `https://github.com/Hexagon/kvick` in
+[Obtainium](https://github.com/ImranR98/Obtainium) with **Include prereleases** on. Signature check and details:
+[kvick.56k.guru/download](https://kvick.56k.guru/download/).
+
+## Repositories
+
+| Repo | Contents |
 |---|---|
-| **Hexagon/kvick** (detta) | Monorepo: `core/` (regelmotor), `android/`, senare `desktop/` och `browser/` |
-| [Hexagon/kvick-rules](https://github.com/Hexagon/kvick-rules) | Delade regelpaket |
-| [Hexagon/kvick-site](https://github.com/Hexagon/kvick-site) | Webbplats och playground, byggd med [ombryt](https://github.com/Hexagon/ombryt) |
+| **Hexagon/kvick** (detta) | Monorepo: `core/` (rule engine), `android/`, later `desktop/` and `browser/` |
+| [Hexagon/kvick-rules](https://github.com/Hexagon/kvick-rules) | Shared rule packs |
+| [Hexagon/kvick-site](https://github.com/Hexagon/kvick-site) | Website, built with [ombryt](https://github.com/Hexagon/ombryt) |
 
-## Plan
+## Plan (in Swedish)
 
-| Dokument | Innehåll |
+| Document | Contents |
 |---|---|
-| [ROADMAP.md](ROADMAP.md) | Faser och milstolpar |
-| [docs/plan/01-evaluation.md](docs/plan/01-evaluation.md) | Behov, befintliga alternativ, slutsats |
-| [docs/plan/02-android-integration.md](docs/plan/02-android-integration.md) | Hur appen nås med så få tryck som möjligt |
-| [docs/plan/03-architecture.md](docs/plan/03-architecture.md) | Regelmotor, inlärning, lokal inferens, moduler |
-| [docs/plan/04-rules.md](docs/plan/04-rules.md) | Utkast till regelsyntax |
-| [docs/plan/05-use-cases.md](docs/plan/05-use-cases.md) | Användningsområden |
-| [docs/plan/06-naming-license.md](docs/plan/06-naming-license.md) | Namn, repon och licens |
-| [docs/plan/07-publishing.md](docs/plan/07-publishing.md) | Publicering: Play, F-Droid, Obtainium |
-| [docs/plan/08-speculation.md](docs/plan/08-speculation.md) | Fria idéer |
-| [docs/plan/09-windows.md](docs/plan/09-windows.md) | Windows och Linux (senare) |
-| [docs/local-inference.md](docs/local-inference.md) | **Hur den lokala modellen används** |
+| [ROADMAP.md](ROADMAP.md) | Phases and milestones |
+| [docs/plan/01-evaluation.md](docs/plan/01-evaluation.md) | Needs, existing alternatives, conclusion |
+| [docs/plan/02-android-integration.md](docs/plan/02-android-integration.md) | Reaching the app in as few taps as possible |
+| [docs/plan/03-architecture.md](docs/plan/03-architecture.md) | Rule engine, learning, local inference, modules |
+| [docs/plan/04-rules.md](docs/plan/04-rules.md) | Rule syntax |
+| [docs/plan/05-use-cases.md](docs/plan/05-use-cases.md) | Use cases |
+| [docs/plan/06-naming-license.md](docs/plan/06-naming-license.md) | Name, repositories and license |
+| [docs/plan/07-publishing.md](docs/plan/07-publishing.md) | Publishing: Play, F-Droid, Obtainium |
+| [docs/plan/08-speculation.md](docs/plan/08-speculation.md) | Loose ideas |
+| [docs/plan/09-windows.md](docs/plan/09-windows.md) | Windows and Linux (later) |
+| [docs/local-inference.md](docs/local-inference.md) | **How the on-device model is used** (English) |
 
-Webbplatsplanen ligger i [kvick-site/docs/PLAN.md](https://github.com/Hexagon/kvick-site/blob/main/docs/PLAN.md).
+The website plan is in [kvick-site/docs/PLAN.md](https://github.com/Hexagon/kvick-site/blob/main/docs/PLAN.md).
 
-## Bygga
+## Build
 
-Kräver JDK 21 och Android SDK (`local.properties` med `sdk.dir`, eller `ANDROID_HOME`).
+Requires JDK 21 and the Android SDK (`local.properties` with `sdk.dir`, or `ANDROID_HOME`).
 
 ```sh
-./gradlew :core:jvmTest                          # motorn, och alla exempel i rules/packs
-./gradlew :android:app:assemblePlayDebug         # med Gemini Nano (ML Kit)
-./gradlew :android:app:assembleFossDebug         # utan Google-kod (F-Droid)
-scripts/sync-rules.sh                            # hämta paketen från kvick-rules
+./gradlew :core:jvmTest                          # the engine, and every example in rules/packs
+./gradlew :android:app:assemblePlayDebug         # with Gemini Nano (ML Kit)
+./gradlew :android:app:assembleFossDebug         # without Google code (F-Droid)
+scripts/sync-rules.sh                            # fetch the packs from kvick-rules
 ```
 
-Release: tagga `vX.Y.Z` (se [07-publishing.md](docs/plan/07-publishing.md)).
+Release: tag `vX.Y.Z` (see [07-publishing.md](docs/plan/07-publishing.md)). The workflow builds the APKs and writes the release notes from [CHANGELOG.md](CHANGELOG.md).
 
-## Licens
+## License
 
-| Del | Licens |
+| Part | License |
 |---|---|
-| `android/` (Android-appen) | [GPL-3.0-or-later](android/LICENSE) |
-| `core/` och kommande plattformar | Inte beslutad ännu |
+| `android/` (the Android app) | [GPL-3.0-or-later](android/LICENSE) |
+| `core/` and future platforms | Not decided yet |
 | [kvick-rules](https://github.com/Hexagon/kvick-rules), [kvick-site](https://github.com/Hexagon/kvick-site) | MIT |
 
-Namnet "Kvick" och Kvicks logotyp omfattas inte av licenserna. En kopia eller vidareutveckling får inte använda
-dem, så att ingen kan ge sig ut för att vara Kvick.
+The name "Kvick" and the Kvick logo are not covered by the licenses. A copy or fork may not use them, so that no
+one can pass themselves off as Kvick.

@@ -95,6 +95,11 @@
     <string name="model_aicore">AICore on Play</string>
     <string name="model_copy_details">Copy error details</string>
     <string name="model_download">Download the model</string>
+    <string name="model_progress">Downloading: %1$s of %2$s</string>
+    <string name="model_waiting">Waiting for the phone to start the download…</string>
+    <string name="model_download_hint">AICore downloads the model in the background, over Wi-Fi; it is large and can take a while. You can leave this page; the phone may wait until it is charging or idle.</string>
+    <string name="model_download_failed">The download failed: %1$s</string>
+    <string name="model_download_retry">Try again</string>
     <string name="model_use">Use the on-device model</string>
 
     <string name="privacy_title">Privacy</string>

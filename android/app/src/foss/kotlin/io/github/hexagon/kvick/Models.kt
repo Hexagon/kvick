@@ -12,7 +12,9 @@ object Models {
 
     @Suppress("UNUSED_PARAMETER") suspend fun check(context: Context) = ModelCheck(ModelStatus.UNAVAILABLE, "The F-Droid build has no model yet.")
 
-    @Suppress("UNUSED_PARAMETER") suspend fun download(context: Context) {}
+    val download = kotlinx.coroutines.flow.MutableStateFlow<ModelDownload?>(null)
+
+    fun startDownload() {}
 
     @Suppress("UNUSED_PARAMETER") fun model(context: Context): LocalModel = LocalModel { null }
 }

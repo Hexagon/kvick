@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -371,14 +372,39 @@ private fun ModelPage(store: Store, modelCheck: ModelCheck?, setCheck: (ModelChe
             }
         }
     }
-    if (modelStatus == ModelStatus.DOWNLOADABLE) {
-        OutlinedButton(onClick = {
-            setCheck(ModelCheck(ModelStatus.DOWNLOADING))
-            scope.launch { Models.download(context); setCheck(Models.check(context)) }
-        }) { Text(stringResource(R.string.model_download)) }
+    val download by Models.download.collectAsState()
+    // A download AICore is already running (started here before, or by another app): follow it for its progress.
+    androidx.compose.runtime.LaunchedEffect(modelStatus) { if (modelStatus == ModelStatus.DOWNLOADING) Models.startDownload() }
+    // When it ends, check again: READY, or the reason it is not.
+    androidx.compose.runtime.LaunchedEffect(download?.running) {
+        if (download?.running == false) setCheck(Models.check(context))
+    }
+    if (modelStatus == ModelStatus.DOWNLOADABLE && download?.running != true) {
+        OutlinedButton(onClick = { Models.startDownload() }) { Text(stringResource(R.string.model_download)) }
+    }
+    download?.let { d ->
+        if (d.running) {
+            if (d.total > 0) {
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { (d.done.toFloat() / d.total).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.model_progress, mb(d.done), mb(d.total)), style = MaterialTheme.typography.bodySmall)
+            } else {
+                androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text(stringResource(R.string.model_waiting), style = MaterialTheme.typography.bodySmall)
+            }
+            Text(stringResource(R.string.model_download_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        d.error?.let {
+            Text(stringResource(R.string.model_download_failed, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            OutlinedButton(onClick = { Models.startDownload() }) { Text(stringResource(R.string.model_download_retry)) }
+        }
     }
     OutlinedButton(onClick = { uri.openUri("https://kvick.56k.guru/on-device-ai/") }) { Text(stringResource(R.string.model_more)) }
 }
+
+private fun mb(bytes: Long) = "${bytes / 1_000_000} MB"
 
 @Composable
 private fun PrivacyPage(store: Store, back: () -> Unit) {

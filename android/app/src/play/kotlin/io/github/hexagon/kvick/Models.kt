@@ -3,12 +3,19 @@ package io.github.hexagon.kvick
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.genai.prompt.TextPart
 import com.google.mlkit.genai.prompt.generateContentRequest
 import io.github.hexagon.kvick.core.LocalModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Gemini Nano through ML Kit's Prompt API, on phones that have it (AICore). Runs on the device; the prompt and the
@@ -66,8 +73,37 @@ object Models {
             "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}"
     }
 
-    suspend fun download(context: Context) {
-        try { client().download().collect { } } catch (_: Exception) { }
+    /** The download Kvick started or follows; null before one. */
+    val download = MutableStateFlow<ModelDownload?>(null)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var job: Job? = null
+
+    /**
+     * Starts the download in AICore, or follows one that is running, with its progress in [download]. Runs for the
+     * process, not the screen: AICore goes on in the background either way, and the progress is there on return.
+     */
+    @Synchronized
+    fun startDownload() {
+        if (job?.isActive == true) return
+        download.value = ModelDownload()
+        job = scope.launch {
+            try {
+                client().download().collect { s ->
+                    download.value = when (s) {
+                        is DownloadStatus.DownloadStarted -> ModelDownload(total = s.bytesToDownload)
+                        is DownloadStatus.DownloadProgress -> (download.value ?: ModelDownload()).copy(done = s.totalBytesDownloaded)
+                        is DownloadStatus.DownloadCompleted -> (download.value ?: ModelDownload()).copy(running = false)
+                        is DownloadStatus.DownloadFailed -> ModelDownload(error = "${s.e.errorCode}: ${s.e.message}", running = false)
+                        else -> download.value
+                    }
+                }
+                download.value = (download.value ?: ModelDownload()).copy(running = false)
+            } catch (e: Exception) {
+                client = null
+                val cause = generateSequence<Throwable>(e) { it.cause }.last()
+                download.value = ModelDownload(error = "${cause::class.simpleName}: ${cause.message ?: "no message"}", running = false)
+            }
+        }
     }
 
     fun model(context: Context): LocalModel = LocalModel { prompt ->

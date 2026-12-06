@@ -1,0 +1,61 @@
+# 4. Regelsyntax (utkast)
+
+Formatet är TOML. Det är läsbart, enkelt att redigera i telefonen och fungerar
+bra i git.
+
+```toml
+[defaults]
+github_owner = "hexagon"
+browser = "custom_tab"        # custom_tab | default | firefox | ...
+
+# Alias: ett ord → ett mål
+[alias]
+cr  = "https://github.com/hexagon/croner"
+mail = "app:com.google.android.gm"
+
+# Mallregler
+[[rule]]
+trigger = "gh"
+args    = "repo..."                     # resten av tokens
+resolve = "github_repo"                 # använder repo-index + fuzzy
+open    = "https://github.com/{repo}"
+
+[[rule]]
+trigger = "gh"
+pattern = "{repo...} #{n:int}"          # gh croner #123
+open    = "https://github.com/{repo}/issues/{n}"
+
+[[rule]]
+trigger = "gh"
+pattern = "{repo...} pr"                # gh croner pr
+open    = "https://github.com/{repo}/pulls"
+
+[[rule]]
+trigger = "npm"
+args    = "pkg"
+open    = "https://www.npmjs.com/package/{pkg}"
+
+[[rule]]
+trigger = "jsr"
+args    = "pkg"
+open    = "https://jsr.io/@hexagon/{pkg}"
+
+[[rule]]
+trigger = "t"
+pattern = "{duration}"                  # t 10m, t 1h30
+action  = "timer"
+```
+
+## Principer
+
+- `{x...}` tar resten av argumenten. Utan uttryckligt filter sammanfogas de
+  med `-`, och med `{x...|join: }` sammanfogas de med mellanslag.
+- Har en regel `resolve` rankas kandidaterna med frecency. Utan `resolve`
+  fylls mallen i rakt av.
+- Regler kan delas som URL:er, till exempel
+  `kvick://import?rule=<base64>` eller via en QR-kod på webbplatsen.
+- **Regelpaket** är kuraterade samlingar som ligger i
+  [Hexagon/kvick-rules](https://github.com/Hexagon/kvick-rules): GitHub,
+  npm/jsr, MDN, Wikipedia, kartor och svensk kollektivtrafik.
+- Den här filen är **källan till sanningen** för syntaxen tills `core/` har
+  en parser. Därefter gäller parserns tester.

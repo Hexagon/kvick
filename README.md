@@ -1,0 +1,39 @@
+# Kvick
+
+> En gest, några tecken, rätt sak händer.
+
+Kvick snabbstartar saker med korta kommandon: `gh croner py` öppnar
+`github.com/hexagon/croner-py`. Kvick lär sig av hur du använder den och
+tolkar allt lokalt. En språkmodell på enheten tar bara de fall som reglerna
+inte klarar.
+
+**Status:** planering. Fokus ligger helt på Android-appen. Windows, Linux och
+ett Chrome/Edge-tillägg kommer senare i samma repo.
+
+## Repon
+
+| Repo | Innehåll |
+|---|---|
+| **Hexagon/kvick** (detta) | Monorepo: `core/` (regelmotor), `android/`, senare `desktop/` och `browser/` |
+| [Hexagon/kvick-rules](https://github.com/Hexagon/kvick-rules) | Delade regelpaket |
+| [Hexagon/kvick-site](https://github.com/Hexagon/kvick-site) | Webbplats och playground, byggd med [ombryt](https://github.com/Hexagon/ombryt) |
+
+## Plan
+
+| Dokument | Innehåll |
+|---|---|
+| [ROADMAP.md](ROADMAP.md) | Faser och milstolpar |
+| [docs/plan/01-evaluation.md](docs/plan/01-evaluation.md) | Behov, befintliga alternativ, slutsats |
+| [docs/plan/02-android-integration.md](docs/plan/02-android-integration.md) | Hur appen nås med så få tryck som möjligt |
+| [docs/plan/03-architecture.md](docs/plan/03-architecture.md) | Regelmotor, inlärning, lokal inferens, moduler |
+| [docs/plan/04-rules.md](docs/plan/04-rules.md) | Utkast till regelsyntax |
+| [docs/plan/05-use-cases.md](docs/plan/05-use-cases.md) | Användningsområden |
+| [docs/plan/06-naming-license.md](docs/plan/06-naming-license.md) | Namn, repon och licens |
+| [docs/plan/07-publishing.md](docs/plan/07-publishing.md) | Publicering: Play, F-Droid, Obtainium |
+| [docs/plan/08-speculation.md](docs/plan/08-speculation.md) | Fria idéer |
+
+Webbplatsplanen ligger i [kvick-site/docs/PLAN.md](https://github.com/Hexagon/kvick-site/blob/main/docs/PLAN.md).
+
+## Licens
+
+Inte beslutad ännu. Förslaget i [06-naming-license.md](docs/plan/06-naming-license.md) är GPL-3.0 för apparna och MIT för `core/`.

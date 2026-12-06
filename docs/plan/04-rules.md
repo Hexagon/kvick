@@ -46,6 +46,25 @@ pattern = "{duration}"                  # t 10m, t 1h30
 action  = "timer"
 ```
 
+## Metadata i regelpaket
+
+Paket i [kvick-rules](https://github.com/Hexagon/kvick-rules) har dessutom:
+
+```toml
+[pack]
+name = "github"
+description = "Snabbt till GitHub-repon."
+tags = ["dev", "github"]          # blir taggsidor i galleriet på kvick-site
+
+[[rule]]
+# ... trigger/args/pattern/open som ovan
+description = "Öppna ett repo"    # visas i appen och i galleriet
+examples = [                       # körs som tester mot core
+  { input = "gh croner py", open = "https://github.com/hexagon/croner-py" },
+  { input = "t 10m", action = "timer", seconds = 600 },
+]
+```
+
 ## Principer
 
 - `{x...}` tar resten av argumenten. Utan uttryckligt filter sammanfogas de

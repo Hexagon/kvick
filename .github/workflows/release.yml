@@ -140,11 +140,9 @@ jobs:
         run: ./gradlew :desktop:test :desktop:createDistributable :desktop:packageMsi "-Pkvick.versionName=${{ steps.v.outputs.name }}"
       - name: Zip and rename
         shell: pwsh
-        run: |
-          New-Item -ItemType Directory out | Out-Null
-          Compress-Archive -Path desktop/build/compose/binaries/main/app/Kvick -DestinationPath "out/kvick-${{ steps.v.outputs.name }}-windows.zip"
-          Copy-Item (Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1).FullName "out/kvick-${{ steps.v.outputs.name }}-windows.msi"
-          Get-ChildItem out | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } | Out-File -Encoding ascii out/SHA256SUMS-windows
+        env:
+          VERSION: ${{ steps.v.outputs.name }}
+        run: ./scripts/package-windows.ps1 -Version $env:VERSION
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: out/*

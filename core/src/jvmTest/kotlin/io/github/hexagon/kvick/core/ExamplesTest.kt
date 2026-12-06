@@ -34,6 +34,7 @@ class ExamplesTest {
                 val expected: Target = when {
                     ex.open != null -> Target.Open(ex.open)
                     ex.action == Actions.TIMER -> Target.Timer(ex.seconds ?: fail("${file.name}: timer example without seconds"))
+                    ex.action == Actions.SETTINGS -> Target.Settings(ex.page ?: "")
                     else -> fail("${file.name}: example '${ex.input}' expects nothing")
                 }
                 assertEquals(expected, top, "${file.name}: '${ex.input}'")

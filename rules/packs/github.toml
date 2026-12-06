@@ -49,3 +49,55 @@ resolve = "github_repo"
 open = "https://github.com/{repo}/actions"
 description = "Open the CI runs"
 examples = [{ input = "gh ombryt actions", open = "https://github.com/hexagon/ombryt/actions" }]
+
+# Your own pages on GitHub. These words come before repository names: `gh feed` is your feed, not <owner>/feed
+# (type `gh hexagon feed` or `gh hexagon/feed` for that repository).
+
+[[rule]]
+trigger = "gh"
+pattern = "feed"
+open = "https://github.com/"
+description = "Your feed"
+examples = [{ input = "gh feed", open = "https://github.com/" }]
+
+[[rule]]
+trigger = "gh"
+pattern = "notifications"
+open = "https://github.com/notifications"
+description = "Your notifications"
+examples = [{ input = "gh notifications", open = "https://github.com/notifications" }]
+
+[[rule]]
+trigger = "gh"
+pattern = "settings"
+open = "https://github.com/settings"
+description = "Your settings"
+examples = [{ input = "gh settings", open = "https://github.com/settings" }]
+
+[[rule]]
+trigger = "gh"
+pattern = "pulls"
+open = "https://github.com/pulls"
+description = "Your pull requests"
+examples = [{ input = "gh pulls", open = "https://github.com/pulls" }]
+
+[[rule]]
+trigger = "gh"
+pattern = "issues"
+open = "https://github.com/issues"
+description = "Your issues"
+examples = [{ input = "gh issues", open = "https://github.com/issues" }]
+
+[[rule]]
+trigger = "gh"
+pattern = "stars"
+open = "https://github.com/stars"
+description = "Your starred repositories"
+examples = [{ input = "gh stars", open = "https://github.com/stars" }]
+
+[[rule]]
+trigger = "gh"
+pattern = "new"
+open = "https://github.com/new"
+description = "Create a repository"
+examples = [{ input = "gh new", open = "https://github.com/new" }]

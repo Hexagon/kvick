@@ -162,6 +162,7 @@ object RuleCheck {
         for (ex in rule.examples) {
             val got = engine.top(ex.input, 0)?.target
             val want: Target? = ex.open?.let { Target.Open(it) } ?: ex.seconds?.let { Target.Timer(it) }
+                ?: ex.page?.let { Target.Settings(it) }
             if (got != want) problems += "Example '${ex.input}' gives ${got?.key ?: "nothing"}, not ${want?.key}."
         }
         val preview = engine.top(input, 0)

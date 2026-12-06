@@ -72,3 +72,8 @@ since = "2026-12-06"
 pack = "media"
 meaning = "Search IMDb"
 since = "2026-12-06"
+
+[triggers.s]
+pack = "phone"
+meaning = "Open a page of the device's settings"
+since = "2026-12-06"

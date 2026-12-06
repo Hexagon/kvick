@@ -16,6 +16,8 @@ object Runner {
                 ?: return false.also { Toast.makeText(context, R.string.no_app, Toast.LENGTH_SHORT).show() }
             is Target.Notice -> return false.also { Toast.makeText(context, target.message, Toast.LENGTH_LONG).show() }
             is Target.AddAlias -> return false // The input box adds it: see LaunchActivity.
+            is Target.Settings -> return SettingsScreens.intents(target.page).any { start(context, it) }
+                .also { if (!it) Toast.makeText(context, R.string.no_app, Toast.LENGTH_SHORT).show() }
             is Target.Open -> Intent(Intent.ACTION_VIEW, target.uri.toUri())
             is Target.Timer -> Intent(AlarmClock.ACTION_SET_TIMER)
                 .putExtra(AlarmClock.EXTRA_LENGTH, target.seconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
@@ -28,5 +30,14 @@ object Runner {
             Toast.makeText(context, R.string.no_app, Toast.LENGTH_SHORT).show()
             false
         }
+    }
+
+    private fun start(context: Context, intent: Intent): Boolean = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
     }
 }

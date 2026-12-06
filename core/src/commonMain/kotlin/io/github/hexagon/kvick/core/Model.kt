@@ -38,6 +38,8 @@ data class Example(
     val open: String? = null,
     val action: String? = null,
     val seconds: Long? = null,
+    /** For `action = "settings"`: the page, as in [SettingsPages]; empty for the main settings. */
+    val page: String? = null,
 )
 
 /** What running a candidate does. */
@@ -54,6 +56,12 @@ sealed interface Target {
     @Serializable
     data class Timer(val seconds: Long) : Target {
         override val key get() = "timer:$seconds"
+    }
+
+    /** Opens a page of the device's settings: an id from [SettingsPages], `""` or `app:<id>`. */
+    @Serializable
+    data class Settings(val page: String) : Target {
+        override val key get() = "settings:$page"
     }
 
     /** Starts an installed app; [id] is its package on Android. */

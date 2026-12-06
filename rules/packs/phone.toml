@@ -1,0 +1,22 @@
+[pack]
+name = "phone"
+description = "The phone itself: pages of its settings."
+tags = ["phone"]
+
+[[rule]]
+trigger = "s"
+action = "settings"
+description = "Open the settings"
+examples = [{ input = "s", action = "settings", page = "" }]
+
+[[rule]]
+trigger = "s"
+args = "page..."
+action = "settings"
+description = "Open a page of the settings, or an app's info"
+examples = [
+  { input = "s hotspot", action = "settings", page = "hotspot" },
+  { input = "s bt", action = "settings", page = "bluetooth" },
+  { input = "s wifi", action = "settings", page = "wifi" },
+  { input = "s battery", action = "settings", page = "battery" },
+]

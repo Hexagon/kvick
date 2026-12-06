@@ -86,6 +86,7 @@ class Kvick(
             val secs = Duration.seconds(words.joinToString("")) ?: return emptyList()
             return listOf(Candidate("Timer ${Duration.format(secs)}", rule.description ?: "Start a timer", Target.Timer(secs), base))
         }
+        if (rule.action == Actions.SETTINGS) return settings(captured.values.firstOrNull().orEmpty(), rule, base)
         val open = rule.open ?: return emptyList()
         val resolver = rule.resolve?.let { resolvers[it] }
         val slot = cr.resolved
@@ -99,6 +100,21 @@ class Kvick(
         }
         val uri = fillOrNull(open, values) ?: return emptyList()
         return listOf(Candidate(display(uri), rule.description ?: rule.trigger, Target.Open(uri), base))
+    }
+
+    /** `s` → the settings; `s hotspot` → that page; `s juicessh` → the app's info page. Unknown: the main settings. */
+    private fun settings(words: List<String>, rule: Rule, base: Double): List<Candidate> {
+        val desc = rule.description ?: "Settings"
+        if (words.isEmpty()) return listOf(Candidate("Settings", desc, Target.Settings(SettingsPages.MAIN), base))
+        val text = words.joinToString(" ")
+        val pages = SettingsPages.match(words).map { (p, s) ->
+            Candidate(p.title, desc, Target.Settings(p.id), base - 10.0 * (1.0 - s))
+        }
+        val appInfo = apps().map { it to Shortcut.appScore(text, it.label) }.filter { it.second > 0 }.map { (a, s) ->
+            Candidate("App info: ${a.label}", desc, Target.Settings(SettingsPages.APP + a.id), base - 1.0 - 10.0 * (1.0 - s))
+        }
+        val found = (pages + appInfo).sortedByDescending { it.score }.take(5)
+        return found.ifEmpty { listOf(Candidate("Settings", desc, Target.Settings(SettingsPages.MAIN), base - 20.0)) }
     }
 
     private fun fillOrNull(template: String, values: Map<String, List<String>>, raw: Set<String> = emptySet()) =

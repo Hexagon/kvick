@@ -97,3 +97,13 @@ since = "2026-12-06"
 pack = "ai"
 meaning = "A new Claude Code session"
 since = "2026-12-06"
+
+[triggers.sms]
+pack = "phone"
+meaning = "Write a text message to a number"
+since = "2026-12-06"
+
+[triggers.call]
+pack = "phone"
+meaning = "Call a number"
+since = "2026-12-06"

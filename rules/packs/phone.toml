@@ -1,6 +1,6 @@
 [pack]
 name = "phone"
-description = "The phone itself: pages of its settings."
+description = "The phone itself: pages of its settings, texts and calls."
 tags = ["phone"]
 
 [[rule]]
@@ -19,4 +19,31 @@ examples = [
   { input = "s bt", action = "settings", page = "bluetooth" },
   { input = "s wifi", action = "settings", page = "wifi" },
   { input = "s battery", action = "settings", page = "battery" },
+]
+
+[[rule]]
+trigger = "sms"
+pattern = "{number:phone} {message...}"
+open = "sms:{number}?body={message|join:%20}"
+description = "Write a text message, ready to send in the messaging app"
+examples = [
+  { input = "sms 0701234567 on my way", open = "sms:0701234567?body=on%20my%20way" },
+  { input = "sms +46701234567 hej", open = "sms:%2B46701234567?body=hej" },
+]
+
+[[rule]]
+trigger = "sms"
+pattern = "{number:phone}"
+open = "sms:{number}"
+description = "Write a text message"
+examples = [{ input = "sms 0701234567", open = "sms:0701234567" }]
+
+[[rule]]
+trigger = "call"
+pattern = "{number:phone}"
+open = "tel:{number}"
+description = "Call a number: opens the phone app with it, you press call"
+examples = [
+  { input = "call 0701234567", open = "tel:0701234567" },
+  { input = "call +46701234567", open = "tel:%2B46701234567" },
 ]

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.1.0-beta.6
+
+- **Kvick for Windows (preview).** A tray app with the same commands, packs and rules.toml: press Ctrl+Alt+K
+  anywhere (change it in the settings), type, Enter. Apps from the Start menu, `s wifi` and the other settings pages
+  open Windows Settings, timers and alarms come as notifications. Get `kvick-<version>-windows.msi` or the portable
+  `kvick-<version>-windows.zip`; it is not code-signed yet, so SmartScreen warns once.
+- Settings, redone: a main page that shows what is set (how Kvick opens, packs, model) and a setup card until a way
+  to open Kvick is chosen, with pages for Opening Kvick, Rule packs, Your rules, On-device model, Privacy and About.
+- The input box starts empty every time; the last input no longer has to be deleted.
+- On-device model: the download shows its progress and its error if it fails, with *Try again*, and goes on when you
+  leave the settings.
+
 ## 0.1.0-beta.5
 
 - On-device model: the reason says which step failed and where, and *Copy error details* copies the full error with

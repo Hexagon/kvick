@@ -7,10 +7,12 @@ Kvick is a command launcher for Android. Short commands start things: `gh croner
 settings. Kvick learns from how you use it and interprets everything on the device. An on-device language model
 (Gemini Nano, where available) only handles what the rules cannot.
 
-**Status:** beta, Android only. Windows, Linux and a Chrome/Edge extension come later, in this repo.
+**Status:** beta on Android; a first preview on Windows. Linux and a Chrome/Edge extension come later, in this repo.
 Website: [kvick.56k.guru](https://kvick.56k.guru).
 
 ## Quick install
+
+### Android
 
 1. On the phone, open the [latest release](https://github.com/Hexagon/kvick/releases) and download
    `kvick-<version>.apk` (with the on-device model) or `kvick-<version>-foss.apk` (no Google code).
@@ -22,11 +24,20 @@ Requires Android 10 or later. For automatic updates, add `https://github.com/Hex
 [Obtainium](https://github.com/ImranR98/Obtainium) with **Include prereleases** on. Signature check and details:
 [kvick.56k.guru/download](https://kvick.56k.guru/download/).
 
+### Windows (preview)
+
+1. From the same release, download `kvick-<version>-windows.msi` (installs for you only, no admin rights) or the
+   portable `kvick-<version>-windows.zip` (unzip anywhere, run `Kvick.exe`).
+2. SmartScreen warns because the app is not code-signed yet: **More info → Run anyway**.
+3. Kvick goes to the tray. Press **Ctrl+Alt+K** anywhere to open it; change the shortcut in its settings.
+
+Windows 10 or 11, 64-bit.
+
 ## Repositories
 
 | Repo | Contents |
 |---|---|
-| **Hexagon/kvick** (detta) | Monorepo: `core/` (rule engine), `android/`, later `desktop/` and `browser/` |
+| **Hexagon/kvick** (this one) | Monorepo: `core/` (rule engine), `android/`, `desktop/` (Windows), later `browser/` |
 | [Hexagon/kvick-rules](https://github.com/Hexagon/kvick-rules) | Shared rule packs |
 | [Hexagon/kvick-site](https://github.com/Hexagon/kvick-site) | Website, built with [ombryt](https://github.com/Hexagon/ombryt) |
 
@@ -43,7 +54,7 @@ Requires Android 10 or later. For automatic updates, add `https://github.com/Hex
 | [docs/plan/06-naming-license.md](docs/plan/06-naming-license.md) | Name, repositories and license |
 | [docs/plan/07-publishing.md](docs/plan/07-publishing.md) | Publishing: Play, F-Droid, Obtainium |
 | [docs/plan/08-speculation.md](docs/plan/08-speculation.md) | Loose ideas |
-| [docs/plan/09-windows.md](docs/plan/09-windows.md) | Windows and Linux (later) |
+| [docs/plan/09-windows.md](docs/plan/09-windows.md) | Windows (preview) and Linux |
 | [docs/local-inference.md](docs/local-inference.md) | **How the on-device model is used** |
 
 The website plan is in [kvick-site/docs/PLAN.md](https://github.com/Hexagon/kvick-site/blob/main/docs/PLAN.md).
@@ -56,6 +67,9 @@ Requires JDK 21 and the Android SDK (`local.properties` with `sdk.dir`, or `ANDR
 ./gradlew :core:jvmTest                          # the engine, and every example in rules/packs
 ./gradlew :android:app:assemblePlayDebug         # with Gemini Nano (ML Kit)
 ./gradlew :android:app:assembleFossDebug         # without Google code (F-Droid)
+./gradlew :desktop:run                           # the Windows app from source (runs on Linux too, without the global shortcut)
+./gradlew :desktop:createDistributable           # an app folder with Kvick.exe and its own Java (on Windows)
+./gradlew :desktop:packageMsi                    # the MSI (on Windows; jpackage cannot cross-build)
 scripts/sync-rules.sh                            # fetch the packs from kvick-rules
 ```
 
@@ -66,6 +80,7 @@ Release: tag `vX.Y.Z` (see [07-publishing.md](docs/plan/07-publishing.md)). The 
 | Part | License |
 |---|---|
 | `android/` (the Android app) | [GPL-3.0-or-later](android/LICENSE) |
+| `desktop/` (the Windows app) | [GPL-3.0-or-later](desktop/LICENSE) |
 | `core/` and future platforms | Not decided yet |
 | [kvick-rules](https://github.com/Hexagon/kvick-rules), [kvick-site](https://github.com/Hexagon/kvick-site) | MIT |
 

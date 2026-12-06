@@ -1,6 +1,6 @@
 # Roadmap
 
-Fokus: **Android-appen.** Desktop och webbläsartillägg påbörjas inte förrän Fas 4 är klar.
+Fokus: **Android-appen**, och Windows som förhandsversion (Fas 5). Webbläsartillägget påbörjas inte förrän Fas 4 är klar.
 När en punkt är klar, bocka av den här i samma ändring.
 
 ## Fas 0 – Grund (1–2 helger)
@@ -17,7 +17,8 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [x] Öppna länkar (ACTION_VIEW, så att appar som GitHub tar sina länkar)
 - [x] `gh`-regel med repo-index och ordprefix (`gh h c`)
 - [x] Frecency-ranking och inlärning av tidigare inmatningar
-- [ ] Testa på riktiga telefoner (Pixel, Samsung) och mät tid till tangentbord
+- [ ] Testa på riktiga telefoner (Pixel, Samsung) och mät tid till tangentbord. Galaxy S26: inmatning, inställningar
+  och modellstatus fungerar; Gemini Nano-nedladdningen följs upp.
 - **Klar när:** `gh croner py` fungerar med en gest och tar under 2 sekunder totalt.
 
 ## Fas 2 – Bredd
@@ -28,9 +29,11 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [x] Widget (sökfält på hemskärmen), `PROCESS_TEXT`, dela till Kvick
 - [x] Sök bland installerade appar, genvägar med `add <app> as <namn>`
 - [ ] Import och export av regler, regelpaket från [kvick-rules](https://github.com/Hexagon/kvick-rules)
-- [ ] Release på GitHub, Obtainium och IzzyOnDroid
+- [x] Release på GitHub och Obtainium (betor)
+- [ ] IzzyOnDroid
 
 ## Fas 3 – Lokal intelligens
+- [x] Visa varför modellen saknas och följ nedladdningen (förlopp, fel); R8 får inte ta bort ML Kit
 - [ ] Embeddings för semantisk matchning
 - [x] `LocalModel` i core och Gemini Nano i `play`
 - [ ] LiteRT-LM/Gemma i `foss`
@@ -44,7 +47,16 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [ ] Slutet Play-test (12 testare × 14 dagar). Rekrytera via Murmo, Mastodon och GitHub-följare.
 - [ ] Produktion på Play, ansökan till F-Droid
 
-## Senare (efter Android)
+## Fas 5 – Windows ([docs/plan/09-windows.md](docs/plan/09-windows.md))
+- [x] `desktop/`: Compose Multiplatform med samma `core`, paket och `rules.toml`
+- [x] Systemfältet, global snabbtangent (Ctrl+Alt+K) som går att ändra, autostart
+- [x] Appar från Startmenyn, `s` till Windows-inställningar, timer och alarm som notiser
+- [x] Bygge på windows-latest: portabel zip och MSI i varje release
+- [ ] Testa på riktiga datorer (Windows 10 och 11, hög DPI, flera skärmar)
+- [ ] Kodsignering (SmartScreen), winget
+- [ ] Lokal modell: Windows AI APIs (Phi Silica) på Copilot+-datorer
+- [ ] Linux: paket (AppImage/Flatpak) och snabbtangent via skrivbordsmiljön
+
+## Senare
 - [ ] `browser/`: Chrome/Edge-tillägg med omnibox-nyckelord, `core` via Kotlin/JS
-- [ ] `desktop/`: Windows och Linux ([docs/plan/09-windows.md](docs/plan/09-windows.md))
 - [ ] Synk av `rules.toml` mellan enheter (git, Syncthing)

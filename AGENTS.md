@@ -4,14 +4,16 @@ Kvick består av tre repon. Det här är huvudrepot.
 
 | Repo | Roll | Lokal sökväg i agentsessioner (om utcheckat) |
 |---|---|---|
-| **Hexagon/kvick** | Monorepo: `core/` + `android/` (senare `desktop/`, `browser/`) | `../kvick` |
+| **Hexagon/kvick** | Monorepo: `core/` + `android/` + `desktop/` (Windows, förhandsversion), senare `browser/` | `../kvick` |
 | [Hexagon/kvick-rules](https://github.com/Hexagon/kvick-rules) | Regelpaket (`packs/*.toml`) som appen importerar | `../kvick-rules` |
 | [Hexagon/kvick-site](https://github.com/Hexagon/kvick-site) | kvick.56k.guru (ombryt). Sammanfattar planen och roadmapen på engelska. | `../kvick-site` |
 
 ## Regler
 
-- **Fokus är Android.** Skapa inte `desktop/` eller `browser/` och lägg ingen tid
-  på dem förrän [ROADMAP.md](ROADMAP.md) säger det.
+- **Fokus är Android, sedan Windows.** `desktop/` är Windows-appen (Compose Multiplatform, se
+  [docs/plan/09-windows.md](docs/plan/09-windows.md)). Skapa inte `browser/` förrän [ROADMAP.md](ROADMAP.md) säger det.
+- En funktion i `core/` ska fungera i båda apparna. Det som är plattformsspecifikt (öppna, appar, inställningssidor,
+  timer) görs i `android/` och `desktop/` var för sig, med samma beteende där det går.
 - `core/` får inte ha Android- eller plattformsberoenden. Den ska kunna
   kompileras till JVM, Android och JS/Wasm.
 - Regelsyntaxen definieras i [docs/plan/04-rules.md](docs/plan/04-rules.md)
@@ -26,7 +28,7 @@ Kvick består av tre repon. Det här är huvudrepot.
   Det enda undantaget är anrop som är regelns syfte, som GitHub API-anrop för
   repo-indexet.
 - Kör `./gradlew :core:jvmTest :core:compileKotlinJs :android:app:lintPlayDebug :android:app:lintFossDebug
-  :android:app:assemblePlayDebug` innan du säger att något är klart, och redovisa utfallet som det blev.
+  :android:app:assemblePlayDebug :desktop:test` innan du säger att något är klart, och redovisa utfallet som det blev.
 - `rules/` är en kopia av kvick-rules. Ändra den aldrig för hand, kör `scripts/sync-rules.sh`.
 - Modellen får bara användas som [docs/local-inference.md](docs/local-inference.md) beskriver. Nya
   användningar kräver att dokumentet uppdateras och att användaren frågas. `foss` får inte få Google-beroenden.

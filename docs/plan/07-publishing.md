@@ -101,3 +101,10 @@ Policyfrågor att förbereda svar på:
 - [ ] Testa den signerade APK:n på en telefon.
 - [ ] Play: ladda upp AAB:n till internt spår och befordra.
 - [ ] kvick-site: releasenotering och nedladdningssida.
+
+## Windows (förhandsversion)
+
+Samma release får `kvick-<version>-windows.zip` och `-windows.msi`, byggda av jobbet `windows` i `release.yml`
+(se [09-windows.md](09-windows.md)). Osignerat än så länge: SmartScreen varnar första gången. Nästa steg är
+kodsignering (till exempel Azure Trusted Signing eller ett OV-certifikat) och ett winget-manifest
+(`Hexagon.Kvick`) som pekar på MSI:n.

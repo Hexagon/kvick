@@ -1,6 +1,9 @@
-# 9. Windows (senare, efter Android)
+# 9. Windows
 
 Samma motor (`core`), samma `rules.toml` och samma regelpaket. Bara ingången och körningen är plattformsspecifika.
+
+**Status:** förhandsversion i `desktop/` sedan 0.1.0-beta.6. Den ligger i systemfältet och öppnas med en global
+snabbtangent som går att ändra i inställningarna.
 
 ## Snabbtangent
 
@@ -37,3 +40,32 @@ Windows-tangent. Det är inte verifierat att den är ledig på alla datorer.
 
 Samma desktop-app, med snabbtangenten satt via skrivbordsmiljön (GNOME/KDE/Hyprland), plus en CLI (`kvick gh croner`)
 och en Walker/Rofi-plugin.
+
+## Så är det byggt (desktop/)
+
+| Del | Hur |
+|---|---|
+| UI | Compose Multiplatform för desktop (Material 3), samma Kotlin som Android-appen |
+| Snabbtangent | `RegisterHotKey` via JNA på en egen tråd med meddelandeloop (`Hotkey.kt`). Sparas som text ("Ctrl+Alt+K") i `settings.json`. Är den upptagen behålls den gamla och inställningarna säger det. |
+| Systemfältet | Compose `Tray`: öppna, inställningar, pågående timrar, avsluta |
+| En instans | Lås och lokal port i datamappen. Startas Kvick igen öppnas rutan, vilket också ger Linux en väg in (skrivbordsmiljöns kortkommando kör `kvick`). |
+| Appar | `Get-StartApps` (PowerShell), både vanliga program och Store-appar; startas med `explorer shell:AppsFolder\<id>` |
+| Öppna | `Desktop.browse`, annars `rundll32 url.dll,FileProtocolHandler` (inget skal emellan) |
+| `s <sida>` | `ms-settings:`-adresser (`Runner.windowsSettings`), ett test kräver en sida för varje id i `SettingsPages` |
+| Timer, alarm | Windows har inget API för Klockans timer, så Kvick håller dem själv och säger till med en notis |
+| Autostart | `HKCU\…\Run` med `--tray`, bara från Kvick.exe |
+| Data | `%APPDATA%\Kvick`: `settings.json`, `rules.toml`, `usage.json`, `repo-index.json` |
+
+## Bygget
+
+jpackage kan inte bygga för ett annat OS, så Windows-paketen byggs på `windows-latest`:
+
+- `ci.yml`, jobbet `windows`: `:desktop:test :desktop:createDistributable`, mappen sparas som artefakt i 14 dagar.
+- `release.yml`, jobbet `windows` (efter Android-jobbet): `kvick-<version>-windows.zip` (portabel, egen Java) och
+  `kvick-<version>-windows.msi` (per användare, utan admin), plus `SHA256SUMS-windows`, med attestering.
+- MSI kräver versionen `MAJOR.MINOR.BUILD` som växer: BUILD = patch × 100 + betanumret, eller + 99 för den
+  slutliga. 0.1.0-beta.6 blir 0.1.6, 0.1.0 blir 0.1.99. `upgradeUuid` får aldrig ändras.
+- Lokalt: `./gradlew :desktop:run` (även på Linux, utan global snabbtangent) och `:desktop:test`.
+
+Kvar: kodsignering (annars varnar SmartScreen), winget-manifest, och att mäta storleken (runt 60 MB zippat, mest
+Java-runtime och Skia).

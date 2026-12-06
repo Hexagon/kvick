@@ -60,10 +60,12 @@ din `rules.toml`. Namnet får inte vara en standardtrigger, en av dina triggers 
 Skriver du samma sak med egna ord, till exempel `make j open my ssh app`, matchar ingen regel. Trycker du då
 *Make a rule*, frågar Kvick först modellen om kommandot ber om en genväg:
 
-- Prompten innehåller kommandot och namnen på de installerade apparna (högst 150). Namnen är bara appar med
-  startikon, och de lämnar inte telefonen.
+- Prompten innehåller kommandot och namnen på de installerade apparna (högst 150, de som delar ett ord med
+  kommandot först). Namnen är bara appar med startikon, och de lämnar inte telefonen.
 - Modellen svarar med en rad, `add <namn> as <ord>`, eller `no`.
 - Svaret måste följa exakt samma grammatik som när du själv skriver. Annars ignoreras det.
+- Kallar modellen appen något som ingen app heter ("Google Play Store"), byts namnet mot den app som delar flest
+  ord med det ("Play Store") (`Assist.closestApp`). Det kräver inget nytt modellanrop.
 - Kvick lägger den omskrivna raden i inmatningsrutan. Därefter avgör `Shortcut` precis som när du skriver själv, och
   du trycker Enter för att lägga till genvägen.
 

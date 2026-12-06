@@ -63,6 +63,15 @@ class ShortcutTest {
         assertNull(Assist.rewriteShortcut({ null }, "x", apps))
     }
 
+    @Test fun modelNamesAreMappedToThePhonesNames() = runTest {
+        val phone = listOf(InstalledApp("Play Store", "com.android.vending"), InstalledApp("Play Games", "g"), InstalledApp("Maps", "m"))
+        assertEquals("add Play Store as play", Assist.rewriteShortcut({ "add Google Play Store as play" }, "x", phone))
+        assertEquals("Maps", Assist.closestApp("Maps", phone))
+        assertEquals("Signal", Assist.closestApp("Signal", phone))
+        val many = (1..200).map { InstalledApp("App $it", "a$it") } + InstalledApp("Zebra Store", "z")
+        assertEquals("Zebra Store", Assist.promptApps("add the store as st", many).first())
+    }
+
     @Test fun draftParsesAndAvoidsTakenTriggers() {
         val rules = engine().rules
         val d = RuleSet.parse(Shortcut.draft("so compose state", Store_TEMPLATE, rules, registry))

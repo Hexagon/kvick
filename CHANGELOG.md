@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Make a rule: the model sees the apps that match your words first, and an app name it gets slightly wrong ("Google Play Store") is mapped to the phone's ("Play Store"). A command that searches something is no longer read as a shortcut.
 - Android: with the keyboard up and many results, the input box and the settings button were pushed off the screen. The list now shrinks and scrolls instead.
 
 ## 0.1.0-beta.7

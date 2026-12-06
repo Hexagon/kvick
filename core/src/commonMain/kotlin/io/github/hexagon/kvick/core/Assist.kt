@@ -79,7 +79,8 @@ object Assist {
         appendLine()
         appendLine("Use the first word of the command as the trigger. It must not be one of these, which are taken:")
         appendLine((registry.triggers.keys + rules.rules.map { it.rule.trigger }).distinct().sorted().joinToString(" "))
-        appendLine("Only https:// links. Include the command itself as an example.")
+        appendLine("Only https:// links. To search in an app, use the web address it opens, such as")
+        appendLine("https://play.google.com/store/search?q={q|join:+} for the Play Store. Include the command itself as an example.")
         append("Answer with the TOML only.")
     }
 
@@ -94,23 +95,47 @@ object Assist {
         val answer = model.complete(shortcutPrompt(input, apps)) ?: return null
         val line = answer.lines().map { it.trim().trim('`', '"', '.') }.firstOrNull { it.isNotEmpty() } ?: return null
         val req = Shortcut.parse(line) ?: return null
-        return "add ${req.what} as ${req.name}"
+        return "add ${closestApp(req.what, apps)} as ${req.name}"
     }
+
+    /**
+     * The model's name for an app as the phone names it: "Google Play Store" is "Play Store" on most phones. Kept as
+     * is when an app already matches it, or no label shares a word with it.
+     */
+    fun closestApp(what: String, apps: List<InstalledApp>): String {
+        if (apps.isEmpty() || apps.any { Shortcut.appScore(what, it.label) > 0 }) return what
+        val asked = words(what)
+        return apps.map { it.label to words(it.label).count { w -> w in asked } }
+            .filter { it.second > 0 }
+            .maxWithOrNull(compareBy<Pair<String, Int>> { it.second }.thenBy { -it.first.length })
+            ?.first ?: what
+    }
+
+    private fun words(s: String): Set<String> =
+        s.lowercase().map { if (it.isLetterOrDigit()) it else ' ' }.joinToString("").split(' ').filter { it.length >= 3 && it != "add" }.toSet()
 
     fun shortcutPrompt(input: String, apps: List<InstalledApp>): String = buildString {
         appendLine("A user typed a command into a phone launcher. Does it ask to create a shortcut word that opens an app or a")
         appendLine("web page? If it does, answer with one line: add <app name or link> as <word>")
         appendLine("Use the app's name exactly as in the list. If it does not, answer: no")
+        appendLine("A word that searches something (it is followed by search terms) is not a shortcut: answer no.")
         appendLine("Examples:")
         appendLine("make j open juicessh -> add JuiceSSH as j")
         appendLine("lägg till spotify som sp -> add Spotify as sp")
         appendLine("let hn be news.ycombinator.com -> add news.ycombinator.com as hn")
+        appendLine("use yt and a search term to search youtube -> no")
         appendLine("so compose state -> no")
-        if (apps.isNotEmpty()) {
-            appendLine("Installed apps: " + apps.map { it.label }.distinct().sorted().take(MAX_APPS_IN_PROMPT).joinToString(", "))
-        }
+        if (apps.isNotEmpty()) appendLine("Installed apps: " + promptApps(input, apps).joinToString(", "))
         appendLine("Command: $input")
         append("Answer:")
+    }
+
+    /** The app names for the prompt: those that share a word with [input] first, so a long list is not cut before them. */
+    fun promptApps(input: String, apps: List<InstalledApp>): List<String> {
+        val asked = words(input)
+        return apps.map { it.label }.distinct().sorted()
+            .sortedByDescending { label -> words(label).any { w -> asked.any { it.startsWith(w) || w.startsWith(it) } } }
+            .take(MAX_APPS_IN_PROMPT)
     }
 
     /** The TOML in a model's answer, with or without a ``` fence. */

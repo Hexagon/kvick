@@ -2,22 +2,20 @@
 
 ## Unreleased
 
+## 0.1.0-beta.3
+
+- `s` opens the phone's settings: `s hotspot`, `s bt`, `s wifi`, `s battery` …, and `s juicessh` for an app's info.
+  New pack phone, new action `settings`.
+- `a` sets an alarm in the phone's clock app: `a 7`, `a 6:45`, `a 0730`, `a 7pm`, `a 6:45 gym`. New placeholder
+  `{time}`, new action `alarm`.
+- `c` starts a new Claude chat and `cc` a new Claude Code session, with your text filled in for you to send.
+- Your own pages on GitHub: `gh feed`, `gh notifications`, `gh settings`, `gh pulls`, `gh issues`, `gh stars`,
+  `gh new`. A repository with one of these names is still reachable as `gh <owner> <name>`.
+- `w` searches Wikipedia, like `wp`. A trigger alone opens its site: `jsr`, `x`, `npm`, `yt`, `gh` …
 - Rule packs in the settings: a list of packs, each with its own page for its settings and commands, and a switch to
   turn it off. Packs declare their settings (`[[setting]]`: text, list or choice, with a default, a placeholder and
   required); the GitHub fields and the Wikipedia language moved there. Existing values are kept.
 - A required setting that is not set yet gives a row such as *Set up "gh"*, which opens the pack's settings.
-
-- `c` starts a new Claude chat and `cc` a new Claude Code session, with your text filled in for you to send.
-
-- `a` sets an alarm in the phone's clock app: `a 7`, `a 6:45`, `a 0730`, `a 7pm`, `a 6:45 gym`. New placeholder
-  `{time}`, new action `alarm`.
-
-- `w` searches Wikipedia, like `wp`. A trigger alone opens its site: `jsr`, `x`, `npm`, `yt`, `gh` …
-
-- `s` opens the phone's settings: `s hotspot`, `s bt`, `s wifi`, `s battery` …, and `s juicessh` for an app's info.
-  New pack phone, new action `settings`.
-- Your own pages on GitHub: `gh feed`, `gh notifications`, `gh settings`, `gh pulls`, `gh issues`, `gh stars`,
-  `gh new`. A repository with one of these names is still reachable as `gh <owner> <name>`.
 
 ## 0.1.0-beta.2
 

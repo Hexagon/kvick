@@ -8,6 +8,7 @@ This repository is the app and the engine. The full guide, for all three Kvick r
 |---|---|
 | Report a bug or a crash, or suggest a feature | [Issues](https://github.com/Hexagon/kvick/issues) here |
 | Change the app or the engine | This repository: a pull request against `main` |
+| Suggest a default command, without git | A [*Suggest a command*](https://github.com/Hexagon/kvick-rules/issues/new?template=command.yml) issue in kvick-rules |
 | Add or fix a default command (`gh`, `yt`, `sms` …) | [kvick-rules](https://github.com/Hexagon/kvick-rules) (`rules/` here is a copy) |
 | Fix the website | [kvick-site](https://github.com/Hexagon/kvick-site) |
 

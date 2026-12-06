@@ -194,9 +194,10 @@ private fun SettingsScreen(
 
         Section(stringResource(R.string.model_title))
         Text(stringResource(R.string.model_text), style = MaterialTheme.typography.bodySmall)
-        var modelStatus by remember { mutableStateOf<ModelStatus?>(null) }
+        var modelCheck by remember { mutableStateOf<ModelCheck?>(null) }
+        val modelStatus = modelCheck?.status
         var useModel by remember { mutableStateOf(store.settings.useModel) }
-        androidx.compose.runtime.LaunchedEffect(Unit) { modelStatus = Models.status(context) }
+        androidx.compose.runtime.LaunchedEffect(Unit) { modelCheck = Models.check(context) }
         Text(
             "${Models.NAME}: " + when (modelStatus) {
                 ModelStatus.READY -> stringResource(R.string.model_ready)
@@ -207,10 +208,25 @@ private fun SettingsScreen(
             },
             style = MaterialTheme.typography.bodySmall,
         )
+        if (modelStatus == ModelStatus.UNAVAILABLE) {
+            modelCheck?.reason?.let { Text(stringResource(R.string.model_reason, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (Models.HAS_MODEL) {
+                Text(stringResource(R.string.model_fix), style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        modelCheck = null
+                        scope.launch { modelCheck = Models.check(context) }
+                    }) { Text(stringResource(R.string.model_check_again)) }
+                    OutlinedButton(onClick = { uri.openUri("https://play.google.com/store/apps/details?id=com.google.android.aicore") }) {
+                        Text(stringResource(R.string.model_aicore))
+                    }
+                }
+            }
+        }
         if (modelStatus == ModelStatus.DOWNLOADABLE) {
             OutlinedButton(onClick = {
-                modelStatus = ModelStatus.DOWNLOADING
-                scope.launch { Models.download(context); modelStatus = Models.status(context) }
+                modelCheck = ModelCheck(ModelStatus.DOWNLOADING)
+                scope.launch { Models.download(context); modelCheck = Models.check(context) }
             }) { Text(stringResource(R.string.model_download)) }
         }
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

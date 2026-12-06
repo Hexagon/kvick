@@ -64,6 +64,10 @@
     <string name="model_downloadable">available to download (by the phone, over Wi-Fi)</string>
     <string name="model_downloading">downloading…</string>
     <string name="model_unavailable">not available on this phone; Kvick works without it</string>
+    <string name="model_reason">Reason: %1$s</string>
+    <string name="model_fix">On a supported phone (Pixel 9 and later, Galaxy S25 and S26 and others), update the AICore and Private Compute Services apps, keep the phone on Wi-Fi and charging for a while, then check again. On Samsung, Galaxy AI must be on (Settings → Galaxy AI).</string>
+    <string name="model_check_again">Check again</string>
+    <string name="model_aicore">AICore on Play</string>
     <string name="model_download">Download the model</string>
     <string name="model_use">Use the on-device model</string>
 

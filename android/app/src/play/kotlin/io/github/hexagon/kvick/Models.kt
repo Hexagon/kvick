@@ -14,18 +14,23 @@ import io.github.hexagon.kvick.core.LocalModel
  */
 object Models {
     const val NAME = "Gemini Nano (on-device, ML Kit)"
+    const val HAS_MODEL = true
 
     private val client by lazy { Generation.getClient() }
 
-    suspend fun status(context: Context): ModelStatus = try {
-        when (client.checkStatus()) {
-            FeatureStatus.AVAILABLE -> ModelStatus.READY
-            FeatureStatus.DOWNLOADABLE -> ModelStatus.DOWNLOADABLE
-            FeatureStatus.DOWNLOADING -> ModelStatus.DOWNLOADING
-            else -> ModelStatus.UNAVAILABLE
+    suspend fun status(context: Context): ModelStatus = check(context).status
+
+    /** The status, and why it is unavailable: ML Kit's status code, or the error AICore gave. */
+    suspend fun check(@Suppress("UNUSED_PARAMETER") context: Context): ModelCheck = try {
+        when (val s = client.checkStatus()) {
+            FeatureStatus.AVAILABLE -> ModelCheck(ModelStatus.READY)
+            FeatureStatus.DOWNLOADABLE -> ModelCheck(ModelStatus.DOWNLOADABLE)
+            FeatureStatus.DOWNLOADING -> ModelCheck(ModelStatus.DOWNLOADING)
+            else -> ModelCheck(ModelStatus.UNAVAILABLE, "ML Kit status $s (unavailable on this device or AICore version)")
         }
-    } catch (_: Exception) {
-        ModelStatus.UNAVAILABLE
+    } catch (e: Exception) {
+        val cause = generateSequence<Throwable>(e) { it.cause }.last()
+        ModelCheck(ModelStatus.UNAVAILABLE, "${cause::class.simpleName}: ${cause.message ?: e.message}")
     }
 
     suspend fun download(context: Context) {

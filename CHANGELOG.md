@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.2
+
 - Installed apps show up as results (`juice` → JuiceSSH). Only apps with a launcher icon are listed, via the
   manifest's `<queries>`; no `QUERY_ALL_PACKAGES`.
 - Shortcuts from the input box: `add juicessh as j` (or `lägg till juicessh som j`) adds `j = "app:…"` to your aliases.

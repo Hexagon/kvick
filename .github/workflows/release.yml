@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0 # the earlier tags, for the compare link in the release notes
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -71,8 +72,35 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
           NAME: ${{ steps.v.outputs.name }}
         run: |
-          awk "/^## ${NAME//./\\.}\$/{f=1;next} /^## /{f=0} f" CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "See CHANGELOG.md." > notes.md
+          # Release notes: the version's section of CHANGELOG.md, which file to pick, and what changed since the
+          # previous tag. Written here, so a release made on github.com gets them too.
+          awk "/^## ${NAME//./\\.}\$/{f=1;next} /^## /{f=0} f" CHANGELOG.md | sed '/./,$!d' > changes.md
+          [ -s changes.md ] || echo "See [CHANGELOG.md](CHANGELOG.md)." > changes.md
+          prev=$(git tag --list 'v*' --sort=-v:refname | grep -A1 -x "$TAG" | tail -n +2 | head -1 || true)
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          cert=$("$apksigner" verify --print-certs out/kvick-"$NAME".apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr a-f A-F | sed 's/../&:/g; s/:$//' || true)
+          {
+            echo "## What's new"
+            echo
+            printf '%s\n' "$(cat changes.md)"
+            echo
+            echo "## Install"
+            echo
+            echo "| File | |"
+            echo "| --- | --- |"
+            echo "| \`kvick-$NAME.apk\` | Recommended. Includes the on-device model on phones with Gemini Nano. |"
+            echo "| \`kvick-$NAME-foss.apk\` | No Google code, and so no on-device model. |"
+            echo "| \`kvick-$NAME.aab\` | For Google Play; not for installing by hand. |"
+            echo
+            echo "Android 10 or later. Step by step, and updates with Obtainium: https://kvick.56k.guru/download/"
+            echo
+            echo "Signing certificate SHA-256: \`$cert\` (package \`guru.k56.kvick\`). Checksums are in \`SHA256SUMS\`."
+            if [ -n "$prev" ]; then
+              echo
+              echo "**All changes:** https://github.com/$GITHUB_REPOSITORY/compare/$prev...$TAG"
+            fi
+          } > notes.md
+          cat notes.md
           pre=$([[ "$NAME" == *-* ]] && echo true || echo false)
           if gh release view "$TAG" > /dev/null 2>&1; then
             # Made on github.com: add the files and set the title, notes and pre-release flag.

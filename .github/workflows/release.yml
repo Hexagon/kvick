@@ -1,4 +1,5 @@
-# A tag v1.2.3 builds signed APKs (play and foss) and an AAB, and makes a GitHub release with them.
+# A tag v1.2.3 builds signed APKs (play and foss) and an AAB, and makes a GitHub release with them. Then the windows
+# job builds the Windows app on windows-latest (jpackage cannot cross-build) and adds a zip and an MSI to the release.
 # Obtainium and IzzyOnDroid pick up the APKs from the release; the AAB is uploaded to Google Play by hand
 # (or with the play job below, once the Play Console is set up).
 #
@@ -91,8 +92,12 @@ jobs:
             echo "| \`kvick-$NAME.apk\` | Recommended. Includes the on-device model on phones with Gemini Nano. |"
             echo "| \`kvick-$NAME-foss.apk\` | No Google code, and so no on-device model. |"
             echo "| \`kvick-$NAME.aab\` | For Google Play; not for installing by hand. |"
+            echo "| \`kvick-$NAME-windows.msi\` | Windows 10 and 11: installs for you only, no admin rights needed. |"
+            echo "| \`kvick-$NAME-windows.zip\` | Windows, portable: unzip anywhere and run \`Kvick.exe\`. |"
             echo
             echo "Android 10 or later. Step by step, and updates with Obtainium: https://kvick.56k.guru/download/"
+            echo
+            echo "Windows: the app is not code-signed yet, so SmartScreen warns the first time (More info → Run anyway). It opens with Ctrl+Alt+K, which you can change in its settings."
             echo
             echo "Signing certificate SHA-256: \`$cert\` (package \`guru.k56.kvick\`). Checksums are in \`SHA256SUMS\`."
             if [ -n "$prev" ]; then
@@ -109,3 +114,42 @@ jobs:
           else
             gh release create "$TAG" out/* --title "Kvick $NAME" --notes-file notes.md --prerelease="$pre"
           fi
+
+  windows:
+    needs: release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Version from the tag
+        id: v
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          v="${TAG#v}"; v="${v#.}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "name=$v" >> "$GITHUB_OUTPUT"
+      - name: Build
+        run: ./gradlew :desktop:test :desktop:createDistributable :desktop:packageMsi "-Pkvick.versionName=${{ steps.v.outputs.name }}"
+      - name: Zip and rename
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          Compress-Archive -Path desktop/build/compose/binaries/main/app/Kvick -DestinationPath "out/kvick-${{ steps.v.outputs.name }}-windows.zip"
+          Copy-Item (Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1).FullName "out/kvick-${{ steps.v.outputs.name }}-windows.msi"
+          Get-ChildItem out | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } | Out-File -Encoding ascii out/SHA256SUMS-windows
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/*
+      - name: Add to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ steps.v.outputs.tag }}" out/* --clobber

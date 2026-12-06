@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -51,7 +52,7 @@ fun PackList(packs: List<RulesFile>, disabled: Set<String>, onOpen: (String) -> 
                     Text(triggers, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
                     if (p.setting.isNotEmpty()) {
                         Text(
-                            stringResource(R.string.pack_has_settings, p.setting.size),
+                            pluralStringResource(R.plurals.pack_has_settings, p.setting.size, p.setting.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )

@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "kvick"
 include(":core")
 include(":android:app")
+include(":desktop")

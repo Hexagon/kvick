@@ -56,7 +56,10 @@
 
     <string name="packs_title">Rule packs</string>
     <string name="packs_text">The default commands, by pack. Tap a pack for its commands and its settings, such as your GitHub user name.</string>
-    <string name="pack_has_settings">%1$d settings</string>
+    <plurals name="pack_has_settings">
+        <item quantity="one">%1$d setting</item>
+        <item quantity="other">%1$d settings</item>
+    </plurals>
     <string name="pack_settings">Settings</string>
     <string name="pack_use">Use this pack</string>
     <string name="pack_off">off</string>

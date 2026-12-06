@@ -52,3 +52,23 @@ since = "2026-12-06"
 pack = "everyday"
 meaning = "Search YouTube"
 since = "2026-12-06"
+
+[triggers.ig]
+pack = "social"
+meaning = "An Instagram profile"
+since = "2026-12-06"
+
+[triggers.x]
+pack = "social"
+meaning = "A profile on X"
+since = "2026-12-06"
+
+[triggers.sp]
+pack = "media"
+meaning = "Search Spotify"
+since = "2026-12-06"
+
+[triggers.imdb]
+pack = "media"
+meaning = "Search IMDb"
+since = "2026-12-06"

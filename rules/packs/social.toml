@@ -1,0 +1,32 @@
+[pack]
+name = "social"
+description = "Profiles on social networks. The links open in the app when it is installed, otherwise in the browser."
+tags = ["social"]
+
+[[rule]]
+trigger = "ig"
+pattern = "@{user}"
+open = "https://www.instagram.com/{user}/"
+description = "Instagram profile"
+examples = [{ input = "ig @natgeo", open = "https://www.instagram.com/natgeo/" }]
+
+[[rule]]
+trigger = "ig"
+pattern = "{user}"
+open = "https://www.instagram.com/{user}/"
+description = "Instagram profile"
+examples = [{ input = "ig natgeo", open = "https://www.instagram.com/natgeo/" }]
+
+[[rule]]
+trigger = "x"
+pattern = "@{user}"
+open = "https://x.com/{user}"
+description = "Profile on X"
+examples = [{ input = "x @nasa", open = "https://x.com/nasa" }]
+
+[[rule]]
+trigger = "x"
+pattern = "{user}"
+open = "https://x.com/{user}"
+description = "Profile on X"
+examples = [{ input = "x nasa", open = "https://x.com/nasa" }]

@@ -10,6 +10,8 @@
   rewrites them as `add … as …` for you to confirm.
 - Without an on-device model, "Make a rule" opens your rules with a draft rule (or alias) to fill in; nothing is
   saved until you tap Save.
+- New default triggers: `sp` (Spotify), `imdb`, `ig` (Instagram) and `x`, in the packs media and social. `ig` and
+  `x` open the profile in the app when it is installed, otherwise in the browser.
 - A home screen search bar (widget), to use in place of the phone's own; a button in the settings adds it.
 - The settings recommend one way to open Kvick: the assistant gesture, or the search bar, or the Samsung side key.
 

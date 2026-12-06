@@ -1,0 +1,18 @@
+[pack]
+name = "media"
+description = "Music, films and series. Spotify links open in the app when it is installed."
+tags = ["media"]
+
+[[rule]]
+trigger = "sp"
+args = "q..."
+open = "https://open.spotify.com/search/{q|join:%20}"
+description = "Search Spotify"
+examples = [{ input = "sp daft punk", open = "https://open.spotify.com/search/daft%20punk" }]
+
+[[rule]]
+trigger = "imdb"
+args = "q..."
+open = "https://www.imdb.com/find/?q={q|join:+}"
+description = "Search IMDb for films, series and people"
+examples = [{ input = "imdb dune part two", open = "https://www.imdb.com/find/?q=dune+part+two" }]

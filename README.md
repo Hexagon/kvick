@@ -51,4 +51,11 @@ Release: tagga `vX.Y.Z` (se [07-publishing.md](docs/plan/07-publishing.md)).
 
 ## Licens
 
-Inte beslutad ännu. Förslaget i [06-naming-license.md](docs/plan/06-naming-license.md) är GPL-3.0 för apparna och MIT för `core/`.
+| Del | Licens |
+|---|---|
+| `android/` (Android-appen) | [GPL-3.0-or-later](android/LICENSE) |
+| `core/` och kommande plattformar | Inte beslutad ännu |
+| [kvick-rules](https://github.com/Hexagon/kvick-rules), [kvick-site](https://github.com/Hexagon/kvick-site) | MIT |
+
+Namnet "Kvick" och Kvicks logotyp omfattas inte av licenserna. En kopia eller vidareutveckling får inte använda
+dem, så att ingen kan ge sig ut för att vara Kvick.

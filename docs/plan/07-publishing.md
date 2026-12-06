@@ -30,8 +30,8 @@ F-Droid-granskning) pågår parallellt.
       Play på certifierade telefoner. Kravet införs stegvis per land 2026 och ska gälla globalt 2027. Registrera dig i
       Android Developer Console, verifiera ID och **registrera paketnamnet med uppladdningsnyckelns certifikat**.
       Gör det innan första publika release, så att sideload-användare inte blockeras senare.
-- [ ] **Licens.** Förslaget är GPL-3.0-or-later för appen och MIT för `core/`. Beslutet behövs för F-Droid och
-      IzzyOnDroid. Lägg till `LICENSE`-filer.
+- [x] **Licens:** GPL-3.0-or-later för appen (`android/LICENSE`). Licensen för `core/` är inte beslutad. Ta
+      ställning före F-Droid-ansökan, eftersom F-Droid granskar licenserna för allt som byggs in.
 - [ ] **Integritetspolicy** på `kvick.56k.guru/privacy/`. Play kräver en URL. Innehåll: ingen insamling, data
       stannar på enheten, GitHub API-anrop bara för angivna ägare, och ML Kit-statistik i Play-bygget.
 

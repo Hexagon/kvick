@@ -5,7 +5,8 @@ När en punkt är klar, bocka av den här i samma ändring.
 
 ## Fas 0 – Grund (1–2 helger)
 - [x] Monorepo och CI
-- [ ] Licenser (beslut: GPL-3.0 för appen, MIT för core?)
+- [x] Licenser: GPL-3.0 för Android-appen, MIT för kvick-rules och kvick-site
+- [ ] Licens för `core/` och kommande plattformar
 - [x] `core/`: alias, mallregler, TOML (tomlkt), rankning med inlärning, tester mot alla paketexempel
 - [x] Namn Kvick, domän kvick.56k.guru
 - [ ] Paketnamn `io.github.hexagon.kvick` (bekräfta före första release)

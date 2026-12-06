@@ -25,21 +25,24 @@ Kolla också varumärken i EUIPO:s databas (TMview).
 - [`Hexagon/kvick-rules`](https://github.com/Hexagon/kvick-rules): delade regelpaket. Användare bidrar via pull requests.
 - [`Hexagon/kvick-site`](https://github.com/Hexagon/kvick-site): webbplats och playground, byggd med ombryt.
 
-## Licens
+## Licens (beslutad 2026-12-06)
 
-| Licens | Passar om |
-|---|---|
-| **MIT** | Samma licens som croner och övriga hexagon-projekt. Ingen friktion, men vem som helst får göra en sluten kopia. |
-| **Apache-2.0** | Som MIT plus patentklausul. Samma licens som MediaPipe och LiteRT. |
-| **GPL-3.0** | Hindrar slutna kopior. Vanligt för F-Droid-appar som Kvaesitso. |
+| Del | Licens | Varför |
+|---|---|---|
+| `android/` | **GPL-3.0-or-later** | Den som kopierar appen måste publicera hela källkoden, så en sluten betalkopia går inte. |
+| `core/`, `desktop/`, `browser/` | Inte beslutad | Lämnas öppet. Så länge `core` byggs in i Android-appen omfattas den koden av GPL som en del av appen. Ägaren kan fortfarande välja en annan licens för `core` separat. |
+| kvick-rules | MIT | Regler ska kunna kopieras fritt. |
+| kvick-site | MIT | Som croner-site och övriga hexagon-projekt. |
 
-**Rekommendation:**
-- **Appen:** GPL-3.0-or-later. Den är en slutprodukt, och skyddet mot
-  slutna kopior väger tyngre än för ett bibliotek.
-- **`core/`:** MIT, så att regelmotorn kan återanvändas fritt, till exempel i
-  ett Deno- eller npm-paket.
-- **Regelpaketen:** CC0.
-- **Modellvikterna** omfattas av egna villkor (Gemma Terms of Use) och
-  levereras därför inte med appen.
+Ingen öppen källkodslicens förbjuder att andra tar betalt, och det gäller GPL också. Skyddet mot betalda kopior är:
 
-Vill du hellre ha en enda licens överallt för enkelhetens skull, välj MIT.
+- GPL, eftersom källkoden måste följa med och vinsten med att kopiera därför försvinner,
+- namnet och logotypen, som licenserna inte omfattar,
+- Play Store, där Google tar bort imitationer efter anmälan,
+- signeringsnyckeln och utvecklarverifieringen, eftersom bara Hexagon kan ge ut uppdateringar av Kvick.
+
+Namnet "Kvick" och Kvicks logotyp omfattas inte av licenserna. En kopia eller vidareutveckling får inte använda
+dem, så att ingen kan ge sig ut för att vara Kvick.
+
+Licenser som förbjuder kommersiell användning, som PolyForm Noncommercial, valdes bort. De är inte öppen källkod,
+så F-Droid och IzzyOnDroid tar inte emot appen.

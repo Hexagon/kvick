@@ -27,6 +27,7 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [x] Ring, sms till nummer (`call`, `sms`, regler med `{n:phone}`). Kontakter kräver `READ_CONTACTS`: fråga först.
 - [ ] Inline-svar: kalkylator, enhetsomvandling
 - [x] Widget (sökfält på hemskärmen), `PROCESS_TEXT`, dela till Kvick
+- [ ] Träffar i telefonens sökning (Samsung Finder) via globala sökförslag: byggt, testas på Galaxy S26
 - [x] Sök bland installerade appar, genvägar med `add <app> as <namn>`
 - [ ] Import och export av regler, regelpaket från [kvick-rules](https://github.com/Hexagon/kvick-rules)
 - [x] Release på GitHub och Obtainium (betor)

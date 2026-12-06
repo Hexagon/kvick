@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kvick in the phone's search (Samsung Finder and other global search apps): see SuggestionProvider. -->
+<searchable xmlns:android="http://schemas.android.com/apk/res/android"
+    android:label="@string/app_name"
+    android:hint="@string/hint"
+    android:includeInGlobalSearch="true"
+    android:searchSettingsDescription="@string/search_description"
+    android:searchSuggestAuthority="@string/suggest_authority"
+    android:searchSuggestIntentAction="io.github.hexagon.kvick.SUGGESTION"
+    android:searchSuggestSelection=" ?"
+    android:searchSuggestThreshold="1" />

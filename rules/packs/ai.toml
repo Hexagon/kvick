@@ -1,0 +1,30 @@
+[pack]
+name = "ai"
+description = "Start a conversation with an AI assistant, with your text filled in for you to send. Opens the app when it is installed."
+tags = ["ai"]
+
+[[rule]]
+trigger = "c"
+args = "q..."
+open = "https://claude.ai/new?q={q|join:%20}"
+description = "New Claude chat with this text"
+examples = [{ input = "c explain cron syntax", open = "https://claude.ai/new?q=explain%20cron%20syntax" }]
+
+[[rule]]
+trigger = "c"
+open = "https://claude.ai/new"
+description = "New Claude chat"
+examples = [{ input = "c", open = "https://claude.ai/new" }]
+
+[[rule]]
+trigger = "cc"
+args = "q..."
+open = "https://claude.ai/code/new?q={q|join:%20}"
+description = "New Claude Code session with this text"
+examples = [{ input = "cc fix the failing test", open = "https://claude.ai/code/new?q=fix%20the%20failing%20test" }]
+
+[[rule]]
+trigger = "cc"
+open = "https://claude.ai/code"
+description = "Claude Code"
+examples = [{ input = "cc", open = "https://claude.ai/code" }]

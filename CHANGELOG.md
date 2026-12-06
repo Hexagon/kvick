@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `c` starts a new Claude chat and `cc` a new Claude Code session, with your text filled in for you to send.
+
 - `a` sets an alarm in the phone's clock app: `a 7`, `a 6:45`, `a 0730`, `a 7pm`, `a 6:45 gym`. New placeholder
   `{time}`, new action `alarm`.
 

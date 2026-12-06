@@ -87,3 +87,13 @@ since = "2026-12-06"
 pack = "everyday"
 meaning = "Set an alarm"
 since = "2026-12-06"
+
+[triggers.c]
+pack = "ai"
+meaning = "A new Claude chat"
+since = "2026-12-06"
+
+[triggers.cc]
+pack = "ai"
+meaning = "A new Claude Code session"
+since = "2026-12-06"

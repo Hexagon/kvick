@@ -102,6 +102,7 @@ examples = [                       # körs som tester mot core
 | `action` | Gör | Exempel i `examples` |
 |---|---|---|
 | `timer` | Startar en timer med `{duration}` | `{ input = "t 10m", action = "timer", seconds = 600 }` |
+| `alarm` | Sätter ett alarm i telefonens klockapp med `{time}` (`7`, `7:30`, `0730`, `7pm`). Övriga ord blir etikett. | `{ input = "a 6:45", action = "alarm", time = "06:45" }` |
 | `settings` | Öppnar en sida i enhetens inställningar. Orden matchas mot sidorna i `core/SettingsPages.kt` (`hotspot`, `bt`, `wifi` …) och mot installerade appar (appinfo). Utan ord: huvudinställningarna. Okänt: huvudinställningarna. | `{ input = "s hotspot", action = "settings", page = "hotspot" }` |
 
 Sidornas id:n är plattformsneutrala. Android översätter dem i `SettingsScreens.kt`, med reservsidor där en skärm

@@ -1,6 +1,6 @@
 [pack]
 name = "everyday"
-description = "Timers, maps and lookups."
+description = "Timers, alarms, maps and lookups."
 tags = ["everyday"]
 
 [defaults]
@@ -15,6 +15,25 @@ examples = [
   { input = "t 10m", action = "timer", seconds = 600 },
   { input = "t 1h30", action = "timer", seconds = 5400 },
 ]
+
+[[rule]]
+trigger = "a"
+pattern = "{time}"
+action = "alarm"
+description = "Set an alarm, in the phone's clock app"
+examples = [
+  { input = "a 7", action = "alarm", time = "07:00" },
+  { input = "a 6:45", action = "alarm", time = "06:45" },
+  { input = "a 0730", action = "alarm", time = "07:30" },
+  { input = "a 7pm", action = "alarm", time = "19:00" },
+]
+
+[[rule]]
+trigger = "a"
+pattern = "{time} {label...}"
+action = "alarm"
+description = "Set an alarm with a label"
+examples = [{ input = "a 6:45 gym", action = "alarm", time = "06:45" }]
 
 [[rule]]
 trigger = "map"

@@ -38,6 +38,8 @@ data class Example(
     val open: String? = null,
     val action: String? = null,
     val seconds: Long? = null,
+    /** For `action = "alarm"`: the time as `HH:MM`. */
+    val time: String? = null,
     /** For `action = "settings"`: the page, as in [SettingsPages]; empty for the main settings. */
     val page: String? = null,
 )
@@ -56,6 +58,12 @@ sealed interface Target {
     @Serializable
     data class Timer(val seconds: Long) : Target {
         override val key get() = "timer:$seconds"
+    }
+
+    /** Sets an alarm on the device's clock app, at [hour]:[minute], with an optional [label]. */
+    @Serializable
+    data class Alarm(val hour: Int, val minute: Int, val label: String? = null) : Target {
+        override val key get() = "alarm:${ClockTime.format(hour, minute)}"
     }
 
     /** Opens a page of the device's settings: an id from [SettingsPages], `""` or `app:<id>`. */

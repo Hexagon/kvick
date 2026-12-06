@@ -86,6 +86,13 @@ class Kvick(
             val secs = Duration.seconds(words.joinToString("")) ?: return emptyList()
             return listOf(Candidate("Timer ${Duration.format(secs)}", rule.description ?: "Start a timer", Target.Timer(secs), base))
         }
+        if (rule.action == Actions.ALARM) {
+            val timeSlot = cr.pattern.placeholders.firstOrNull { it.type == Placeholder.Type.TIME } ?: return emptyList()
+            val (h, m) = ClockTime.parse(captured[timeSlot.name].orEmpty().joinToString("")) ?: return emptyList()
+            val label = captured.filterKeys { it != timeSlot.name }.values.flatten().joinToString(" ").ifEmpty { null }
+            val title = "Alarm ${ClockTime.format(h, m)}" + (label?.let { " – $it" } ?: "")
+            return listOf(Candidate(title, rule.description ?: "Set an alarm", Target.Alarm(h, m, label), base))
+        }
         if (rule.action == Actions.SETTINGS) return settings(captured.values.firstOrNull().orEmpty(), rule, base)
         val open = rule.open ?: return emptyList()
         val resolver = rule.resolve?.let { resolvers[it] }

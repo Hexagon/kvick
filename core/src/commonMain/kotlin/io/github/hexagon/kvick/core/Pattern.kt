@@ -3,8 +3,8 @@ package io.github.hexagon.kvick.core
 /**
  * A rule's pattern, matched against the words after the trigger.
  *
- * `{name}` is one word, `{name...}` the rest (one or more words), `{name:int}` a number and `{duration}` a duration
- * such as `10m` or `1h30`. Other text is literal; spaces in it match any whitespace.
+ * `{name}` is one word, `{name...}` the rest (one or more words), `{name:int}` a number, `{duration}` a duration
+ * such as `10m` or `1h30`, and `{time}` a time of day such as `7`, `7:30`, `0730` or `7pm`. Other text is literal; spaces in it match any whitespace.
  */
 class Pattern(val source: String) {
     private val names = mutableListOf<Placeholder>()
@@ -63,7 +63,7 @@ class Pattern(val source: String) {
 }
 
 data class Placeholder(val name: String, val type: Type) {
-    enum class Type { WORD, REST, INT, DURATION }
+    enum class Type { WORD, REST, INT, DURATION, TIME }
 
     val regex: String
         get() = when (type) {
@@ -71,6 +71,7 @@ data class Placeholder(val name: String, val type: Type) {
             Type.REST -> "(.+?)"
             Type.INT -> "(\\d+)"
             Type.DURATION -> "(${Duration.REGEX})"
+            Type.TIME -> "(${ClockTime.REGEX})"
         }
 
     companion object {
@@ -83,6 +84,8 @@ data class Placeholder(val name: String, val type: Type) {
                 s.endsWith(":int") -> s.removeSuffix(":int") to Type.INT
                 s.endsWith(":duration") -> s.removeSuffix(":duration") to Type.DURATION
                 s == "duration" -> s to Type.DURATION
+                s.endsWith(":time") -> s.removeSuffix(":time") to Type.TIME
+                s == "time" -> s to Type.TIME
                 else -> s to Type.WORD
             }
             if (!NAME.matches(name)) throw RulesException("Bad placeholder '{$spec}' in pattern '$pattern'")
@@ -133,3 +136,32 @@ object Duration {
         }.joinToString(" ")
     }
 }
+
+/** A time of day: `7`, `07`, `7:30`, `7.30`, `0730`, `19:45`, `7am`, `7:30pm`. */
+object ClockTime {
+    const val REGEX = "(?:\\d{1,2}(?:[:.]\\d{2})?(?:am|pm)?|\\d{4})"
+
+    /** Hour and minute, or null if it is not a valid time. */
+    fun parse(text: String): Pair<Int, Int>? {
+        val t = text.trim().lowercase()
+        if (!Regex(REGEX).matches(t)) return null
+        val suffix = when { t.endsWith("am") -> "am"; t.endsWith("pm") -> "pm"; else -> "" }
+        val digits = t.removeSuffix(suffix)
+        val (h, m) = when {
+            ':' in digits || '.' in digits -> digits.split(':', '.').let { it[0].toInt() to it[1].toInt() }
+            digits.length == 4 -> digits.take(2).toInt() to digits.drop(2).toInt()
+            else -> digits.toInt() to 0
+        }
+        val hour = when (suffix) {
+            "am" -> if (h == 12) 0 else h
+            "pm" -> if (h == 12) 12 else h + 12
+            else -> h
+        }
+        if (suffix.isNotEmpty() && h !in 1..12) return null
+        if (hour !in 0..23 || m !in 0..59) return null
+        return hour to m
+    }
+
+    fun format(hour: Int, minute: Int) = "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"
+}
+

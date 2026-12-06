@@ -64,5 +64,6 @@ class RulesException(message: String) : Exception(message)
 object Actions {
     const val TIMER = "timer"
     const val SETTINGS = "settings"
-    val known = setOf(TIMER, SETTINGS)
+    const val ALARM = "alarm"
+    val known = setOf(TIMER, SETTINGS, ALARM)
 }

@@ -82,3 +82,8 @@ since = "2026-12-06"
 pack = "everyday"
 meaning = "Search Wikipedia (short for wp)"
 since = "2026-12-06"
+
+[triggers.a]
+pack = "everyday"
+meaning = "Set an alarm"
+since = "2026-12-06"

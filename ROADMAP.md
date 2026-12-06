@@ -22,7 +22,8 @@ När en punkt är klar, bocka av den här i samma ändring.
 
 ## Fas 2 – Bredd
 - [x] Timer, karta
-- [ ] Alarm, ring, sms
+- [x] Alarm (`a 7:30`)
+- [ ] Ring, sms
 - [ ] Inline-svar: kalkylator, enhetsomvandling
 - [x] Widget (sökfält på hemskärmen), `PROCESS_TEXT`, dela till Kvick
 - [x] Sök bland installerade appar, genvägar med `add <app> as <namn>`

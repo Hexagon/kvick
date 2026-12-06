@@ -35,6 +35,8 @@ class ExamplesTest {
                     ex.open != null -> Target.Open(ex.open)
                     ex.action == Actions.TIMER -> Target.Timer(ex.seconds ?: fail("${file.name}: timer example without seconds"))
                     ex.action == Actions.SETTINGS -> Target.Settings(ex.page ?: "")
+                    ex.action == Actions.ALARM -> (top as? Target.Alarm)?.let { if (ClockTime.format(it.hour, it.minute) == ex.time) it else null }
+                        ?: fail("${file.name}: '${ex.input}' gives $top, not an alarm at ${ex.time}")
                     else -> fail("${file.name}: example '${ex.input}' expects nothing")
                 }
                 assertEquals(expected, top, "${file.name}: '${ex.input}'")

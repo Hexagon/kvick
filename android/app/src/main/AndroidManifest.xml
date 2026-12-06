@@ -3,7 +3,7 @@
 
     <!-- Only for the GitHub repository index, and only when the user lists owners. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- AlarmClock.ACTION_SET_TIMER, for `t 10m`. -->
+    <!-- AlarmClock.ACTION_SET_TIMER and ACTION_SET_ALARM, for `t 10m` and `a 7:30`. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <!-- Apps with a launcher icon, and only those (not QUERY_ALL_PACKAGES): for "juice" → JuiceSSH and

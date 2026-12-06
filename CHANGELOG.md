@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `a` sets an alarm in the phone's clock app: `a 7`, `a 6:45`, `a 0730`, `a 7pm`, `a 6:45 gym`. New placeholder
+  `{time}`, new action `alarm`.
+
 - `w` searches Wikipedia, like `wp`. A trigger alone opens its site: `jsr`, `x`, `npm`, `yt`, `gh` …
 
 - `s` opens the phone's settings: `s hotspot`, `s bt`, `s wifi`, `s battery` …, and `s juicessh` for an app's info.

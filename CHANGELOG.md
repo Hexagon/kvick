@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.0-beta.5
+
+- On-device model: the reason says which step failed and where, and *Copy error details* copies the full error with
+  the Kvick and AICore versions and the phone model, for a bug report. Nothing is sent; you paste it yourself.
+- The release build keeps all of ML Kit, not only GenAI, and keeps line numbers in stack traces.
+
 ## 0.1.0-beta.4
 
 - On-device model: the settings show why it is unavailable (ML Kit's status or AICore's error), with *Check again* and

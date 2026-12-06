@@ -221,6 +221,12 @@ private fun SettingsScreen(
                         Text(stringResource(R.string.model_aicore))
                     }
                 }
+                modelCheck?.details?.let { details ->
+                    OutlinedButton(onClick = {
+                        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Kvick model error", details))
+                    }) { Text(stringResource(R.string.model_copy_details)) }
+                }
             }
         }
         if (modelStatus == ModelStatus.DOWNLOADABLE) {

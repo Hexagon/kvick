@@ -67,6 +67,26 @@ import kotlinx.coroutines.withContext
  */
 @android.annotation.SuppressLint("CustomSplashScreen") // Not a splash screen: the input box itself.
 class LaunchActivity : ComponentActivity() {
+    /**
+     * What the box starts with, and a counter that resets it. The activity is singleTask and often still alive when
+     * Kvick is opened again; without a reset the last input would still be there and have to be deleted first.
+     */
+    private data class Opening(val text: String, val id: Int)
+
+    private val opening = androidx.compose.runtime.mutableStateOf(Opening("", 0))
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        opening.value = Opening(initialText(intent), opening.value.id + 1)
+    }
+
+    /** Leaving Kvick (home, another app, screen off) empties the box for next time; rotating the phone does not. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) opening.value = Opening("", opening.value.id + 1)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -76,12 +96,13 @@ class LaunchActivity : ComponentActivity() {
             finish()
             return
         }
-        val initial = initialText(intent)
+        opening.value = Opening(initialText(intent), 0)
         setContent {
             KvickTheme {
-                Launcher(
+                val o = opening.value
+                androidx.compose.runtime.key(o.id) { Launcher(
                     store = store,
-                    initial = initial,
+                    initial = o.text,
                     onRun = ::run,
                     onSettings = { draft, pack ->
                         val i = Intent(this, SettingsActivity::class.java)
@@ -91,7 +112,7 @@ class LaunchActivity : ComponentActivity() {
                         finish()
                     },
                     onDismiss = ::finishAndRemoveTask,
-                )
+                ) }
             }
         }
         refreshIndexIfStale(store)

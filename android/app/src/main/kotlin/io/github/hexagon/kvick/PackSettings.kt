@@ -1,6 +1,5 @@
 package io.github.hexagon.kvick
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -72,7 +70,6 @@ fun PackList(packs: List<RulesFile>, disabled: Set<String>, onOpen: (String) -> 
  */
 @Composable
 fun PackScreen(store: Store, pack: RulesFile, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
     val scope = rememberCoroutineScope()
     val values = remember { mutableStateMapOf<String, String>().apply { pack.setting.forEach { put(it.key, store.settings.values[it.key].orEmpty()) } } }
     var saved by remember { mutableStateOf<String?>(null) }
@@ -81,8 +78,7 @@ fun PackScreen(store: Store, pack: RulesFile, onBack: () -> Unit) {
     val savedText = stringResource(R.string.pack_saved)
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onBack, modifier = Modifier.padding(start = 0.dp)) { Text("‹ " + stringResource(R.string.settings)) }
-        Text(pack.pack?.name.orEmpty(), style = MaterialTheme.typography.headlineSmall)
+        PageHeader(pack.pack?.name.orEmpty(), onBack)
         pack.pack?.description?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         val name = pack.pack?.name.orEmpty()
         var enabled by remember { mutableStateOf(name !in store.settings.disabledPacks) }

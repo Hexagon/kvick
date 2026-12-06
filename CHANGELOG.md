@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A typed link opens in the default browser (or the app that takes it): `example.com/x`, `https://…`,
+  `localhost:8080`. It comes first in the list.
+
 ## 0.1.0-beta.6
 
 - **Kvick for Windows (preview).** A tray app with the same commands, packs and rules.toml: press Ctrl+Alt+K

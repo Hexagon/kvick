@@ -21,6 +21,7 @@ class Kvick(
         if (text.isEmpty()) return recent(now, limit)
         val found = mutableListOf<Candidate>()
         found += Shortcut.candidates(text, this, apps(), registry)
+        found += link(text)
         found += aliases(text)
         found += ruleMatches(text)
         found += setupRows(text)
@@ -56,6 +57,12 @@ class Kvick(
                 Candidate(name, display(value), Target.Open(value), score, Candidate.Source.ALIAS)
             }
         }
+    }
+
+    /** A typed link, `example.com/x` or `https://…`: opens it in the default browser (or the app that takes it). */
+    private fun link(text: String): List<Candidate> {
+        val uri = url(text) ?: return emptyList()
+        return listOf(Candidate("Open ${display(uri)}", "Link", Target.Open(uri), 95.0, Candidate.Source.COMMAND))
     }
 
     /** `gh …` before the GitHub user name is set: a row that opens the github pack's settings. Below real results. */
@@ -161,5 +168,26 @@ class Kvick(
 
     companion object {
         fun display(uri: String) = uri.removePrefix("https://").removePrefix("http://").removePrefix("www.")
+
+        private val SCHEME = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
+        private val HOST = Regex(
+            "^(localhost|\\d{1,3}(\\.\\d{1,3}){3}|([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z][a-z0-9-]{1,23})(:\\d{1,5})?([/?#]\\S*)?$",
+            RegexOption.IGNORE_CASE,
+        )
+
+        /**
+         * The link [text] is, or null: `https://…` and `http://…` as typed, and a bare host (`example.com/x`,
+         * `kvick.56k.guru`, `localhost:8080`, `192.168.1.1`) with https:// (http:// for localhost and addresses).
+         */
+        fun url(text: String): String? {
+            val t = text.trim()
+            if (t.isEmpty() || t.any { it.isWhitespace() }) return null
+            if (SCHEME.matches(t)) return t
+            val m = HOST.matchEntire(t) ?: return null
+            val host = m.groupValues[1]
+            val local = host.equals("localhost", ignoreCase = true) || host.first().isDigit() && host.all { it.isDigit() || it == '.' }
+            if (local && !host.equals("localhost", true) && host.split('.').any { it.toInt() > 255 }) return null
+            return (if (local) "http://" else "https://") + t
+        }
     }
 }

@@ -44,7 +44,7 @@ Requires Android 10 or later. For automatic updates, add `https://github.com/Hex
 | [docs/plan/07-publishing.md](docs/plan/07-publishing.md) | Publishing: Play, F-Droid, Obtainium |
 | [docs/plan/08-speculation.md](docs/plan/08-speculation.md) | Loose ideas |
 | [docs/plan/09-windows.md](docs/plan/09-windows.md) | Windows and Linux (later) |
-| [docs/local-inference.md](docs/local-inference.md) | **How the on-device model is used** (English) |
+| [docs/local-inference.md](docs/local-inference.md) | **How the on-device model is used** |
 
 The website plan is in [kvick-site/docs/PLAN.md](https://github.com/Hexagon/kvick-site/blob/main/docs/PLAN.md).
 

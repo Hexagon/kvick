@@ -35,8 +35,11 @@ läge för samma inmatning.
 
 1. Du skriver något som ingen regel matchar, till exempel `so compose state`.
 2. Raden *Make a rule for "so compose state"* visas. Utan modell öppnar den ett utkast i stället (se nedan).
-3. Modellen får en prompt med syntaxen, ett exempel, och listan över triggers som redan är tagna.
-4. `RuleCheck.check` verifierar svaret:
+3. Modellen svarar bara med en länk, med `{q}` där resten av kommandot ska in (till exempel
+   `https://crates.io/crates/{q}`). Små modeller skriver TOML fel, så Kvick skriver regeln själv (`Assist.ruleFromLink`):
+   första ordet blir trigger, `{q}` blir `q...`, och kommandot blir exemplet. Saknar länken platshållare men innehåller
+   orden ur kommandot, ersätts de med platshållaren. Det kräver inget nytt modellanrop.
+4. `RuleCheck.check` verifierar regeln:
    - Det är giltig TOML med **exakt en** regel. Paket, alias och defaults är inte tillåtna.
    - Triggern är **inte en standardtrigger** från `triggers.toml` i kvick-rules, och den används inte redan i dina
      regler. Kvick tar aldrig över en trigger på egen hand. Det gör bara du, i din egen `rules.toml`.
@@ -45,7 +48,9 @@ läge för samma inmatning.
      tillåtna.
    - Regeln har exempel, och **alla exempel ger exakt det mål de anger** när motorn kör dem.
    - Ditt kommando ger regelns resultat som första träff.
-5. Du ser regeln i klartext och vart ditt kommando kommer att leda. Inget sparas förrän du trycker *Add to my rules*.
+5. Du ser regeln i klartext (den går att markera och kopiera) och vart ditt kommando kommer att leda. Inget sparas
+   förrän du trycker *Add to my rules*. *Edit* öppnar dina regler med förslaget sist, även ett underkänt förslag, och
+   inget sparas förrän du trycker *Save*.
 6. Regeln läggs sist i din `rules.toml`, med en kommentar om datum och att Kvick lade till den. Du kan ändra eller ta
    bort den som vilken regel som helst.
 

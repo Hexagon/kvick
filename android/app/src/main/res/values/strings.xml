@@ -85,6 +85,7 @@
     <string name="proposal_title">Suggested rule</string>
     <string name="proposal_result">Your command will open: %1$s</string>
     <string name="proposal_accept">Add to my rules</string>
+    <string name="proposal_edit">Edit</string>
 
     <string name="model_title">On-device model</string>
     <string name="model_text">Used only in two cases: when you press enter and the best results are too close to call, the model picks one of them; and when no rule matches, it can turn what you wrote into a shortcut (\"make j open my ssh app\") or suggest a new rule, which Kvick checks and shows you before adding it. It never runs while you type, and nothing is sent anywhere.</string>

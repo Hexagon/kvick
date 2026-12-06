@@ -268,6 +268,13 @@ private fun Launcher(
                             proposal = if (error == null) null else p.copy(problems = listOf(error))
                             if (error == null) p.preview?.let { onRun(text, it) }
                         },
+                        onEdit = {
+                            proposal = null
+                            onSettings(
+                                store.readRules().trimEnd() + "\n\n# Suggested by Kvick for \"$text\": change it if you like, then Save.\n" + p.toml!!.trim() + "\n",
+                                null,
+                            )
+                        },
                         onCancel = { proposal = null },
                     )
                 }
@@ -355,11 +362,14 @@ private fun ResultRow(c: Candidate, first: Boolean, onClick: () -> Unit) {
 
 /** A rule the model proposed, checked by the engine: shown in full, added only if the user accepts it. */
 @Composable
-private fun ProposalPanel(p: RuleCheck.Result, onAccept: () -> Unit, onCancel: () -> Unit) {
+private fun ProposalPanel(p: RuleCheck.Result, onAccept: () -> Unit, onEdit: () -> Unit, onCancel: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(16.dp, 12.dp)) {
         Text(stringResource(R.string.proposal_title), style = MaterialTheme.typography.titleSmall)
         p.toml?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), modifier = Modifier.padding(vertical = 6.dp))
+            // Selectable, so it can be copied.
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(it, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), modifier = Modifier.padding(vertical = 6.dp))
+            }
         }
         if (p.ok) {
             p.preview?.let { Text(stringResource(R.string.proposal_result, it.subtitle), style = MaterialTheme.typography.bodySmall) }
@@ -368,6 +378,7 @@ private fun ProposalPanel(p: RuleCheck.Result, onAccept: () -> Unit, onCancel: (
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (p.ok) androidx.compose.material3.Button(onClick = onAccept) { Text(stringResource(R.string.proposal_accept)) }
+            if (p.toml != null) TextButton(onClick = onEdit) { Text(stringResource(R.string.proposal_edit)) }
             TextButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
         }
     }

@@ -56,32 +56,82 @@ object Assist {
         append("Answer with the number only.")
     }
 
-    /** Asks the model for a rule that handles [input], and checks it. */
+    /**
+     * Asks the model for a rule that handles [input], and checks it. The model only names the link, with {q} where the
+     * rest of the command goes: a small model gets TOML wrong (it puts the example in args, for one), so Kvick writes
+     * the rule itself with [ruleFromLink].
+     */
     suspend fun proposeRule(model: LocalModel, input: String, rules: RuleSet, registry: Registry): RuleCheck.Result {
-        val answer = model.complete(rulePrompt(input, rules, registry))
+        val answer = model.complete(rulePrompt(input))
             ?: return RuleCheck.Result(null, null, listOf("The on-device model is not available."))
-        return RuleCheck.check(extractToml(answer), input, rules, registry)
+        val toml = ruleFromLink(input, answer)
+            ?: return RuleCheck.Result(null, null, listOf("The model did not answer with an https:// link."))
+        return RuleCheck.check(toml, input, rules, registry)
     }
 
-    fun rulePrompt(input: String, rules: RuleSet, registry: Registry): String = buildString {
-        appendLine("Write one rule for Kvick, a phone launcher, so that the command below opens what the user wants.")
+    fun rulePrompt(input: String): String = buildString {
+        appendLine("A user typed a command into a phone launcher. The first word names a web site or service, the rest is")
+        appendLine("what to open or look up there. Which https link opens it? Write {q} where the rest of the command goes.")
+        appendLine("To search in an app, use the web address it opens.")
+        appendLine("Examples:")
+        appendLine("so kotlin flow -> https://stackoverflow.com/search?q={q}")
+        appendLine("pypi requests -> https://pypi.org/project/{q}/")
+        appendLine("imdb the matrix -> https://www.imdb.com/find/?q={q}")
+        appendLine("play maps -> https://play.google.com/store/search?q={q}")
         appendLine("Command: $input")
-        appendLine()
-        appendLine("Rules are TOML. The first word of a command is the trigger. Placeholders: {name} is one word,")
-        appendLine("{name...} the rest of the words, {n:int} a number. In open, {q|join:+} joins words with +;")
-        appendLine("without a filter words are joined with -. Example:")
-        appendLine("[[rule]]")
-        appendLine("trigger = \"so\"")
-        appendLine("args = \"q...\"")
-        appendLine("open = \"https://stackoverflow.com/search?q={q|join:+}\"")
-        appendLine("description = \"Search Stack Overflow\"")
-        appendLine("examples = [{ input = \"so kotlin flow\", open = \"https://stackoverflow.com/search?q=kotlin+flow\" }]")
-        appendLine()
-        appendLine("Use the first word of the command as the trigger. It must not be one of these, which are taken:")
-        appendLine((registry.triggers.keys + rules.rules.map { it.rule.trigger }).distinct().sorted().joinToString(" "))
-        appendLine("Only https:// links. To search in an app, use the web address it opens, such as")
-        appendLine("https://play.google.com/store/search?q={q|join:+} for the Play Store. Include the command itself as an example.")
-        append("Answer with the TOML only.")
+        append("Answer with the link only.")
+    }
+
+    /** Separators a link may use between words, the most likely first. */
+    private val SEPARATORS = listOf("+", "%20", "-", "_", " ")
+
+    /**
+     * The rule for [input] from the first https link in [answer]: the first word is the trigger, the rest of the words
+     * go where the link has a placeholder (any `{…}`), or, if it has none, where the link already has those words.
+     * The command itself is the example. Null without a link.
+     */
+    fun ruleFromLink(input: String, answer: String): String? {
+        // Quotes and backslashes would break the TOML; RuleCheck then reports that the rule does not match.
+        val words = input.trim().split(Regex("\\s+")).map { w -> w.filter { it != '"' && it != '\\' } }.filter { it.isNotEmpty() }
+        val trigger = words.firstOrNull()?.lowercase() ?: return null
+        val command = (listOf(trigger) + words.drop(1)).joinToString(" ")
+        val rest = words.drop(1)
+        var link = Regex("https://[^\\s\"'`<>\\\\]+").find(answer)?.value?.trimEnd('.', ',', ';') ?: return null
+        link = link.replace(Regex("\\{[^}]*}"), "{q}")
+        var sep: String? = null
+        if (rest.isNotEmpty() && "{q}" !in link) {
+            for (s in SEPARATORS) {
+                val i = link.indexOf(rest.joinToString(s), ignoreCase = true)
+                if (i > 0) {
+                    link = link.substring(0, i) + "{q}" + link.substring(i + rest.joinToString(s).length)
+                    sep = s
+                    break
+                }
+            }
+        }
+        if (rest.isEmpty()) link = link.replace("{q}", "")
+        val q = link.indexOf("{q}")
+        if (q >= 0) {
+            val join = sep ?: if (link.lastIndexOf('?', q) >= 0) "+" else "-"
+            val placeholder = if (join == "-") "{q}" else "{q|join:$join}"
+            link = link.substring(0, q) + placeholder + link.substring(q + 3).replace("{q}", "")
+        }
+        val host = link.removePrefix("https://").substringBefore('/')
+        fun rule(example: String) = buildString {
+            appendLine("[[rule]]")
+            appendLine("trigger = \"$trigger\"")
+            if (rest.isNotEmpty()) appendLine("args = \"q...\"")
+            appendLine("open = \"$link\"")
+            appendLine("description = \"Open $host\"")
+            append("examples = [{ input = \"$command\", open = \"$example\" }]")
+        }
+        // The example's link is what the engine makes of the command, so it passes; RuleCheck shows it to the user.
+        val got = try {
+            Kvick(RuleSet(emptyList(), listOf(RuleSet.parse(rule(link))))).top(command, 0)
+        } catch (e: RulesException) {
+            null
+        }
+        return rule((got?.target as? Target.Open)?.uri ?: link)
     }
 
     /** How many installed app names the shortcut prompt lists, at most. */

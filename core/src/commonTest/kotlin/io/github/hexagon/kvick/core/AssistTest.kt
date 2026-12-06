@@ -62,6 +62,21 @@ class AssistTest {
         assertEquals(Target.Open("https://stackoverflow.com/search?q=compose+state"), r.preview?.target)
     }
 
+    @Test fun writesTheRuleFromTheModelsLink() = runTest {
+        suspend fun opens(answer: String, input: String = "crates croner") =
+            Assist.proposeRule(model(answer), input, rules, registry).also { assertTrue(it.ok, it.problems.joinToString()) }.preview?.target
+        val crate = Target.Open("https://crates.io/crates/croner")
+        // A rule with the example in args, as the model once wrote, still gives the link it meant.
+        assertEquals(crate, opens("[[rule]]\ntrigger = \"crates\"\nargs = \"croner\"\nopen = \"https://crates.io/crates/{name}\""))
+        assertEquals(crate, opens("https://crates.io/crates/{q}"))
+        assertEquals(crate, opens("Sure: https://crates.io/crates/croner."))
+        assertEquals(Target.Open("https://play.google.com/store/search?q=tiny+maps"), opens("https://play.google.com/store/search?q={q}", "play tiny maps"))
+        assertEquals(Target.Open("https://en.wikipedia.org/wiki/Ada_Lovelace"), opens("https://en.wikipedia.org/wiki/Ada_Lovelace", "wp Ada Lovelace"))
+        val none = Assist.proposeRule(model("I don't know"), "crates croner", rules, registry)
+        assertFalse(none.ok)
+        assertTrue(Assist.ruleFromLink("crates croner", "https://crates.io/crates/{q}")!!.contains("args = \"q...\""))
+    }
+
     @Test fun rejectsBadRules() {
         fun problems(toml: String, input: String = "so x") = RuleCheck.check(toml, input, rules, registry).problems
         val ok = "[[rule]]\ntrigger = \"so\"\nargs = \"q...\"\nopen = \"https://s.example/{q}\"\n" +

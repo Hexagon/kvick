@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Make a rule: the model now only names the link, and Kvick writes the rule from it, so the rule is valid and its example passes. `crates croner` with `https://crates.io/crates/{q}` gives a working `crates` rule.
+- Android: the suggested rule can be selected and copied, and *Edit* opens it in your rules to change before saving.
+
 ## 0.1.0-beta.8
 
 - Make a rule: the model sees the apps that match your words first, and an app name it gets slightly wrong ("Google Play Store") is mapped to the phone's ("Play Store"). A command that searches something is no longer read as a shortcut.

@@ -77,3 +77,8 @@ since = "2026-12-06"
 pack = "phone"
 meaning = "Open a page of the device's settings"
 since = "2026-12-06"
+
+[triggers.w]
+pack = "everyday"
+meaning = "Search Wikipedia (short for wp)"
+since = "2026-12-06"

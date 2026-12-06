@@ -30,3 +30,16 @@ pattern = "{user}"
 open = "https://x.com/{user}"
 description = "Profile on X"
 examples = [{ input = "x nasa", open = "https://x.com/nasa" }]
+
+# The trigger alone opens the site.
+[[rule]]
+trigger = "ig"
+open = "https://www.instagram.com/"
+description = "Instagram"
+examples = [{ input = "ig", open = "https://www.instagram.com/" }]
+
+[[rule]]
+trigger = "x"
+open = "https://x.com/"
+description = "X"
+examples = [{ input = "x", open = "https://x.com/" }]

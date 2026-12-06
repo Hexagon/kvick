@@ -16,3 +16,16 @@ args = "q..."
 open = "https://www.imdb.com/find/?q={q|join:+}"
 description = "Search IMDb for films, series and people"
 examples = [{ input = "imdb dune part two", open = "https://www.imdb.com/find/?q=dune+part+two" }]
+
+# The trigger alone opens the site.
+[[rule]]
+trigger = "sp"
+open = "https://open.spotify.com/"
+description = "Spotify"
+examples = [{ input = "sp", open = "https://open.spotify.com/" }]
+
+[[rule]]
+trigger = "imdb"
+open = "https://www.imdb.com/"
+description = "IMDb"
+examples = [{ input = "imdb", open = "https://www.imdb.com/" }]

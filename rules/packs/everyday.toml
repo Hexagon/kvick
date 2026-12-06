@@ -36,3 +36,29 @@ args = "q..."
 open = "https://www.youtube.com/results?search_query={q|join:+}"
 description = "Search YouTube"
 examples = [{ input = "yt kotlin compose", open = "https://www.youtube.com/results?search_query=kotlin+compose" }]
+
+# The trigger alone opens the site.
+[[rule]]
+trigger = "wp"
+open = "https://{wikipedia_lang}.wikipedia.org/"
+description = "Wikipedia"
+examples = [{ input = "wp", open = "https://en.wikipedia.org/" }]
+
+[[rule]]
+trigger = "yt"
+open = "https://www.youtube.com/"
+description = "YouTube"
+examples = [{ input = "yt", open = "https://www.youtube.com/" }]
+
+[[rule]]
+trigger = "w"
+args = "q..."
+open = "https://{wikipedia_lang}.wikipedia.org/w/index.php?search={q|join:+}"
+description = "Search Wikipedia (short for wp)"
+examples = [{ input = "w typesetting", open = "https://en.wikipedia.org/w/index.php?search=typesetting" }]
+
+[[rule]]
+trigger = "w"
+open = "https://{wikipedia_lang}.wikipedia.org/"
+description = "Wikipedia"
+examples = [{ input = "w", open = "https://en.wikipedia.org/" }]

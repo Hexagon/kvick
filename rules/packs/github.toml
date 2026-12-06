@@ -101,3 +101,9 @@ pattern = "new"
 open = "https://github.com/new"
 description = "Create a repository"
 examples = [{ input = "gh new", open = "https://github.com/new" }]
+
+[[rule]]
+trigger = "gh"
+open = "https://github.com/"
+description = "GitHub"
+examples = [{ input = "gh", open = "https://github.com/" }]

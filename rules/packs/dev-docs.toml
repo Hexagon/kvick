@@ -30,3 +30,28 @@ args = "q..."
 open = "https://developer.mozilla.org/search?q={q|join:+}"
 description = "Search MDN"
 examples = [{ input = "mdn array flat", open = "https://developer.mozilla.org/search?q=array+flat" }]
+
+# The trigger alone opens the site.
+[[rule]]
+trigger = "npm"
+open = "https://www.npmjs.com/"
+description = "npm"
+examples = [{ input = "npm", open = "https://www.npmjs.com/" }]
+
+[[rule]]
+trigger = "jsr"
+open = "https://jsr.io/"
+description = "JSR"
+examples = [{ input = "jsr", open = "https://jsr.io/" }]
+
+[[rule]]
+trigger = "crate"
+open = "https://crates.io/"
+description = "crates.io"
+examples = [{ input = "crate", open = "https://crates.io/" }]
+
+[[rule]]
+trigger = "mdn"
+open = "https://developer.mozilla.org/"
+description = "MDN Web Docs"
+examples = [{ input = "mdn", open = "https://developer.mozilla.org/" }]

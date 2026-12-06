@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `w` searches Wikipedia, like `wp`. A trigger alone opens its site: `jsr`, `x`, `npm`, `yt`, `gh` …
+
 - `s` opens the phone's settings: `s hotspot`, `s bt`, `s wifi`, `s battery` …, and `s juicessh` for an app's info.
   New pack phone, new action `settings`.
 - Your own pages on GitHub: `gh feed`, `gh notifications`, `gh settings`, `gh pulls`, `gh issues`, `gh stars`,

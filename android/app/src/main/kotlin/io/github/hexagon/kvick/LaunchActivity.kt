@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -237,7 +238,8 @@ private fun Launcher(
             .background(Color.Black.copy(alpha = 0.35f))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
             .imePadding()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .statusBarsPadding(),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(
@@ -277,7 +279,8 @@ private fun Launcher(
                     )
                 }
                 // The best match is nearest the input, where the thumb is.
-                LazyColumn(reverseLayout = true, modifier = Modifier.fillMaxWidth()) {
+                // Shrinks to what is left, so the input row (and the settings button) stays above the keyboard.
+                LazyColumn(reverseLayout = true, modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
                     itemsIndexed(results) { i, c -> ResultRow(c, first = i == 0) { runOrAdd(c) } }
                     if (noRuleMatched && proposal == null) {
                         item {

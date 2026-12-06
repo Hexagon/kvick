@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android: with the keyboard up and many results, the input box and the settings button were pushed off the screen. The list now shrinks and scrolls instead.
+
 ## 0.1.0-beta.7
 
 - `sms 0701234567 on my way` opens the messaging app with the text written, `call 0701234567` the phone app with

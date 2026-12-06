@@ -1,0 +1,64 @@
+package io.github.hexagon.kvick
+
+import android.app.SearchManager
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.provider.BaseColumns
+import io.github.hexagon.kvick.core.Candidate
+import io.github.hexagon.kvick.core.Target
+
+/**
+ * Kvick's results in the phone's own search (Android's global search: Samsung Finder lists apps that offer this).
+ * The search app sends what the user types; Kvick answers with its best results, from the rules alone (no model).
+ * A tap opens [LaunchActivity] with [ACTION], which runs the result, or opens the box with the text.
+ *
+ * Only apps with GLOBAL_SEARCH, a permission the system gives its own search apps, may read it (see the manifest):
+ * other apps cannot ask Kvick what it knows. Nothing leaves the device.
+ */
+class SuggestionProvider : ContentProvider() {
+    override fun onCreate() = true
+
+    override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor {
+        val input = (args?.firstOrNull() ?: uri.lastPathSegment?.takeIf { it != SearchManager.SUGGEST_URI_PATH_QUERY })
+            .orEmpty().trim()
+        val cursor = MatrixCursor(COLUMNS)
+        if (input.isEmpty()) return cursor
+        val store = Store.get(context ?: return cursor)
+        if (store.apps.isEmpty()) store.loadApps()
+        val icon = "android.resource://${context!!.packageName}/${R.mipmap.ic_launcher}"
+        results(store.engine().suggest(input, System.currentTimeMillis())).forEachIndexed { i, c ->
+            cursor.addRow(arrayOf(i, c.title, c.subtitle, icon, ACTION, c.title, input, SearchManager.SUGGEST_NEVER_MAKE_SHORTCUT))
+        }
+        return cursor
+    }
+
+    override fun getType(uri: Uri) = SearchManager.SUGGEST_MIME_TYPE
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, selection: String?, args: Array<out String>?) = 0
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?) = 0
+
+    companion object {
+        /** A tap on a result: the input in SearchManager.QUERY, the result's title in SearchManager.EXTRA_DATA_KEY. */
+        const val ACTION = "io.github.hexagon.kvick.SUGGESTION"
+        private const val LIMIT = 5
+
+        private val COLUMNS = arrayOf(
+            BaseColumns._ID,
+            SearchManager.SUGGEST_COLUMN_TEXT_1,
+            SearchManager.SUGGEST_COLUMN_TEXT_2,
+            SearchManager.SUGGEST_COLUMN_ICON_1,
+            SearchManager.SUGGEST_COLUMN_INTENT_ACTION,
+            SearchManager.SUGGEST_COLUMN_INTENT_EXTRA_DATA,
+            SearchManager.SUGGEST_COLUMN_QUERY,
+            SearchManager.SUGGEST_COLUMN_SHORTCUT_ID,
+        )
+
+        /** What to show there: not the web search fallback (the search app has its own), nor what only the box does. */
+        fun results(all: List<Candidate>): List<Candidate> = all.filter {
+            it.source != Candidate.Source.SEARCH && it.target !is Target.AddAlias && it.target !is Target.Notice
+        }.take(LIMIT)
+    }
+}

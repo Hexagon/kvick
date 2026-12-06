@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.0-beta.9
+
+- Android, experiment: Kvick's results in the phone's own search. Samsung Finder (and other search apps that read Android's global search suggestions) can list Kvick among the apps it searches; a tapped result runs as Enter would. Only the system's search apps may read them, and nothing leaves the phone. Not yet checked on One UI 8: tell us if Kvick shows up in Finder's list of apps to search.
+- Android: Kvick accepts web searches sent by other apps and launchers (`WEB_SEARCH`, `SEARCH`) and opens the box with the text.
 - Make a rule: the model now only names the link, and Kvick writes the rule from it, so the rule is valid and its example passes. `crates croner` with `https://crates.io/crates/{q}` gives a working `crates` rule.
 - Android: the suggested rule can be selected and copied, and *Edit* opens it in your rules to change before saving.
 

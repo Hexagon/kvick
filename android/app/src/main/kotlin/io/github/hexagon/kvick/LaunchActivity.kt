@@ -79,6 +79,7 @@ class LaunchActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (runSuggestion(intent)) return finishAndRemoveTask()
         opening.value = Opening(initialText(intent), opening.value.id + 1)
     }
 
@@ -97,6 +98,7 @@ class LaunchActivity : ComponentActivity() {
             finish()
             return
         }
+        if (runSuggestion(intent)) return finishAndRemoveTask()
         opening.value = Opening(initialText(intent), 0)
         setContent {
             KvickTheme {
@@ -123,8 +125,26 @@ class LaunchActivity : ComponentActivity() {
     private fun initialText(intent: Intent): String = when (intent.action) {
         Intent.ACTION_PROCESS_TEXT -> intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
         Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+        Intent.ACTION_SEARCH, Intent.ACTION_WEB_SEARCH, SuggestionProvider.ACTION ->
+            intent.getStringExtra(android.app.SearchManager.QUERY)
         else -> null
     }.orEmpty().trim().replace(Regex("\\s+"), " ")
+
+    /**
+     * A result tapped in the phone's search ([SuggestionProvider]): runs it, as Enter would here. False if it is gone
+     * or needs the box (a pack to configure); then the box opens with the text.
+     */
+    private fun runSuggestion(intent: Intent): Boolean {
+        if (intent.action != SuggestionProvider.ACTION) return false
+        val input = intent.getStringExtra(android.app.SearchManager.QUERY)?.trim().orEmpty()
+        val title = intent.getStringExtra(android.app.SearchManager.EXTRA_DATA_KEY) ?: return false
+        val store = Store.get(this)
+        val engine = store.engine()
+        val c = SuggestionProvider.results(engine.suggest(input, System.currentTimeMillis())).firstOrNull { it.title == title }
+        if (c == null || c.target is Target.Configure || !Runner.run(this, c.target)) return false
+        lifecycleScope.launch(Dispatchers.IO) { store.record(engine, input, c, System.currentTimeMillis()) }
+        return true
+    }
 
     /** Runs a candidate; false if the input box should stay open. */
     private fun run(input: String, candidate: Candidate) {

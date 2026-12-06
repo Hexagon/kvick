@@ -66,12 +66,22 @@ android {
     // The default rules: the packs synced from Hexagon/kvick-rules (scripts/sync-rules.sh).
     sourceSets["main"].assets.directories.add(rootProject.file("rules").path)
 
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; resValues = true }
 
     dependenciesInfo {
         // F-Droid and IzzyOnDroid reject the encrypted dependency block Google adds to APKs.
         includeInApk = false
         includeInBundle = false
+    }
+}
+
+// The authority of SuggestionProvider, for res/xml/searchable.xml: the app id differs in debug builds.
+androidComponents {
+    onVariants { variant ->
+        variant.resValues.put(
+            variant.makeResValueKey("string", "suggest_authority"),
+            com.android.build.api.variant.ResValue(variant.applicationId.get() + ".suggest"),
+        )
     }
 }
 

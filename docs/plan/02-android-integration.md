@@ -12,7 +12,8 @@ genomskinlig `Activity` där tangentbordet redan är uppe.
 | 5 | **App-genvägar** (långtryck på ikonen) | 2 | Statiska genvägar till "Ny regel" och "Senaste". |
 | 6 | **`ACTION_PROCESS_TEXT`** | 2 | Markera text i valfri app, välj "Kvick" och kör den markerade texten som kommando. |
 | 7 | **Dela till Kvick** (`ACTION_SEND`) | 2 | Dela en URL och spara den som alias: "spara som `cr`". |
-| 8 | Valfri launcher-integration | – | Kvaesitso och andra launchers kan anropa en `kvick://`-intent. |
+| 8 | **Telefonens sökning** (global sökning: `searchable` med `includeInGlobalSearch` + `SuggestionProvider`) | 2 | Kvicks träffar i Samsung Finder och andra sökappar som läser globala sökförslag. Läses bara av appar med `GLOBAL_SEARCH`. Sökfältet på hemskärmen går inte att byta ut: Samsung erbjuder bara Google och Finder. Experiment, ej verifierat på One UI 8. Kvick tar också emot `WEB_SEARCH` och `SEARCH` från appar och launchers. |
+| 9 | Valfri launcher-integration | – | Kvaesitso och andra launchers kan anropa en `kvick://`-intent. |
 
 ## Inmatningsrutan (overlay)
 

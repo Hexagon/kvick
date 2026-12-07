@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android, the phone's search (Samsung Finder): no "Search the web" row and no apps by name there (Finder has its own), and a quicker first answer.
+
 ## 0.1.0-beta.10
 
 - The same as 0.1.0-beta.9, which has no files: its Android build failed.

@@ -19,7 +19,15 @@ import io.github.hexagon.kvick.core.Target
  * other apps cannot ask Kvick what it knows. Nothing leaves the device.
  */
 class SuggestionProvider : ContentProvider() {
-    override fun onCreate() = true
+    /**
+     * Loads the rules in the background when the process starts, so the first answer to the search app is quick:
+     * a slow answer may end up under "more results".
+     */
+    override fun onCreate(): Boolean {
+        val c = context ?: return true
+        Thread { runCatching { Store.get(c).engine() } }.start()
+        return true
+    }
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor {
         val input = (args?.firstOrNull() ?: uri.lastPathSegment?.takeIf { it != SearchManager.SUGGEST_URI_PATH_QUERY })
@@ -27,7 +35,6 @@ class SuggestionProvider : ContentProvider() {
         val cursor = MatrixCursor(COLUMNS)
         if (input.isEmpty()) return cursor
         val store = Store.get(context ?: return cursor)
-        if (store.apps.isEmpty()) store.loadApps()
         val icon = "android.resource://${context!!.packageName}/${R.mipmap.ic_launcher}"
         results(store.engine().suggest(input, System.currentTimeMillis())).forEachIndexed { i, c ->
             cursor.addRow(arrayOf<Any>(i, c.title, c.subtitle, icon, ACTION, c.title, input, SearchManager.SUGGEST_NEVER_MAKE_SHORTCUT))
@@ -56,9 +63,16 @@ class SuggestionProvider : ContentProvider() {
             SearchManager.SUGGEST_COLUMN_SHORTCUT_ID,
         )
 
-        /** What to show there: not the web search fallback (the search app has its own), nor what only the box does. */
-        fun results(all: List<Candidate>): List<Candidate> = all.filter {
-            it.source != Candidate.Source.SEARCH && it.target !is Target.AddAlias && it.target !is Target.Notice
-        }.take(LIMIT)
+        /**
+         * What to show there: not the web search (the search app has its own, and an earlier one can come back
+         * through the history), not apps found by name (the search app lists them; a shortcut to one stays), nor what only the box does.
+         */
+        fun results(all: List<Candidate>): List<Candidate> {
+            val web = all.lastOrNull { it.source == Candidate.Source.SEARCH }?.target
+            return all.filter {
+                it.source != Candidate.Source.SEARCH && it.source != Candidate.Source.APP && it.target != web &&
+                    it.target !is Target.AddAlias && it.target !is Target.Notice
+            }.take(LIMIT)
+        }
     }
 }

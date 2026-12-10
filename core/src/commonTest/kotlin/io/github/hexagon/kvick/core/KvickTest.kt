@@ -103,6 +103,28 @@ class KvickTest {
         assertEquals("https://github.com/hexagon/croner", engine().topUri("gh h c"))
     }
 
+    @Test fun spaceInsteadOfSlash() {
+        val k = engine()
+        // A first word with `-` is an owner, and so is one that contains the name.
+        assertEquals("https://github.com/cross-org/image", k.topUri("gh cross-org image"))
+        assertEquals("https://github.com/denoland/deno", k.topUri("gh denoland deno"))
+        assertEquals("https://github.com/rust-lang/rust", k.topUri("gh rust lang rust"))
+        // A known owner wins over the default owner's guess, also when the index does not have the repository.
+        assertEquals("https://github.com/hexagon/new-thing", k.topUri("gh hexagon new thing"))
+        val withIndexOwners = Kvick(
+            RuleSet.of(rules.replace("github_owner = \"hexagon\"", "github_owner = \"hexagon\"\ngithub_index = \"hexagon, nodejs\"")),
+            mapOf("github_repo" to GithubRepoResolver { index }),
+        )
+        assertEquals("https://github.com/nodejs/undici", withIndexOwners.topUri("gh nodejs undici"))
+        // `<github_owner>/<all words>` in the index wins, and every split is offered.
+        val idx = index + Repo("hexagon", "cross-org-image")
+        assertEquals("https://github.com/hexagon/cross-org-image", engine(idx).topUri("gh cross-org image"))
+        assertTrue(engine(idx).suggest("gh cross-org image", 0).any { it.title == "cross-org/image" })
+        // Words of one name stay one name.
+        assertEquals("https://github.com/hexagon/kvick-rules", engine(emptyList()).topUri("gh kvick rules"))
+        assertEquals("https://github.com/hexagon/croner", k.topUri("gh h c"))
+    }
+
     @Test fun abbreviatesWhatWasTypedBefore() {
         // Not in the index: picked once as the second result, then `gh d d` is enough.
         var k = engine(emptyList())

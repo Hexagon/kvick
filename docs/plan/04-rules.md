@@ -91,22 +91,24 @@ examples = [                       # körs som tester mot core
 - Den här filen är **källan till sanningen** för syntaxen tills `core/` har
   en parser. Därefter gäller parserns tester.
 
-## Mellanslag i stället för `/` (planerat)
+## Mellanslag i stället för `/`
 
-`/` är krångligt att skriva på telefonens tangentbord. Där ett värde har delar som skiljs med `/` ska mellanslag
-räcka: `gh cross-org image` ska ge `cross-org/image`, precis som `gh cross-org/image`.
+`/` är krångligt att skriva på telefonens tangentbord. Där ett värde har delar som skiljs med `/` räcker
+mellanslag: `gh cross-org image` ger `cross-org/image`, precis som `gh cross-org/image`.
 
 - Det gäller resolvers med sådana delar: `github_repo` (`ägare/repo`), och senare till exempel npm-scope
   (`npm types node` → `@types/node`). En mall som saknar resolver fylls i som i dag.
-- Varje sätt att dela upp orden blir en kandidat: `hexagon/cross-org-image`, `cross-org/image` och så vidare.
-- Rankningen avgör vilken kandidat som kommer först. Är det första ordet en känd ägare (i repo-indexet, i
-  historiken eller `github_owner`) vinner `ägare/resten`. Finns `<github_owner>/<allt>` i indexet vinner den.
-  Annars kommer gissningen med det första ordet som ägare före gissningen med standardägaren, när ordet innehåller
-  `-` eller ser ut som ett användarnamn och inte som en del av ett reponamn. Ett val som användaren gjort lärs in
-  som vanligt.
-- I dag ligger `cross-org/image` under `hexagon/cross-org-image` (0,45 mot 0,5), så det första ordet används bara
-  som ägare när standardägarens repo saknas.
-- Exempel läggs till i github-paketet i kvick-rules: `{ input = "gh denoland deno", open = "https://github.com/denoland/deno" }` (fungerar inte i dag).
+- Varje sätt att dela upp orden blir en kandidat: `hexagon/cross-org-image`, `cross-org/image` och så vidare (ägaren
+  får vara högst tre ord, `gh rust lang rust` → `rust-lang/rust`).
+- Rankningen avgör vilken kandidat som kommer först:
+  - Finns `<github_owner>/<allt>` eller något annat som matchar väl i indexet vinner det.
+  - Är ägaren känd (i repo-indexet, `github_owner` eller `github_index`) vinner `ägare/resten`, även när repot
+    saknas i indexet.
+  - Annars kommer gissningen med orden som ägare före gissningen med standardägaren när det första ordet innehåller
+    `-` (`cross-org`) eller när ägaren innehåller namnet (`denoland deno`, `rust lang rust`). I övriga fall vinner
+    standardägaren (`gh kvick rules` → `hexagon/kvick-rules`).
+  - Ett val som användaren gjort lärs in som vanligt, så en ägare som bara finns i historiken behöver väljas en gång
+    per repo.
 
 ## Genvägar från inmatningsrutan
 

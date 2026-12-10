@@ -30,6 +30,8 @@ examples = [
   { input = "gh croner py", open = "https://github.com/hexagon/croner-py" },
   { input = "gh hexagon croner", open = "https://github.com/hexagon/croner" },
   { input = "gh denoland/deno", open = "https://github.com/denoland/deno" },
+  { input = "gh denoland deno", open = "https://github.com/denoland/deno" },
+  { input = "gh cross-org image", open = "https://github.com/cross-org/image" },
 ]
 
 [[rule]]

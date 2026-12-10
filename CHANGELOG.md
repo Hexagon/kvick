@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Spaces instead of `/`: `gh cross-org image` opens cross-org/image, `gh denoland deno` denoland/deno and
+  `gh rust lang rust` rust-lang/rust. Each way of splitting the words is in the list. An owner you index or set as
+  your GitHub user comes first even when the repository is not in the index yet; otherwise a first word with `-`,
+  or one that contains the name, is taken as the owner, and `gh kvick rules` is still hexagon/kvick-rules.
+
 ## 0.1.0-beta.13
 
 - Abbreviate the command too: `g h c` finds what you ran as `gh hexagon croner` and `gh honeywell core`, each word

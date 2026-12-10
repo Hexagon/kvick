@@ -39,11 +39,12 @@ Inlärningen sker på fyra sätt:
 
 - **Frecency.** Varje körning sparas som `(input-prefix, mål, tid)`. Rankning:
   `score = Σ exp(-Δt/τ)` per prefix. Samma princip som Firefox AwesomeBar och zoxide.
-- **Förslag från historiken, ord för ord (planerat).** `g h c` ska hitta tidigare körningar där varje ord börjar
-  motsvarande ord, även triggern: `gh hexagon croner` och `gh honeywell core`. I dag måste det första ordet vara
-  exakt samma (`gh h c` fungerar, `g h c` gör det inte). Ordningen: hur väl orden matchar (`g h cr` passar
-  `croner` bättre än `core`), sedan frecency. Vid lika matchning kommer det mest använda först. Det gäller bara
-  körningar användaren gjort, så ett kort prefix visar inte främmande träffar. Även appar och alias kan matchas så.
+- **Förslag från historiken, ord för ord.** `g h c` hittar tidigare körningar där varje ord börjar motsvarande ord,
+  även triggern: `gh hexagon croner` och `gh honeywell core`. Ordningen: hur väl orden matchar (samma inmatning,
+  samma trigger och lika många ord, början av en tidigare inmatning, samma trigger, förkortad trigger med lika många
+  ord, förkortad trigger), sedan frecency. Vid lika matchning kommer det mest använda först, och `g h cr` visar bara
+  `croner`. Det gäller bara körningar användaren gjort, så ett kort prefix visar inte främmande träffar
+  (`Usage.match`). Appar och alias matchas ännu inte så.
 - **Korrigeringar.** Om användaren väljer träff #3 framför #1 för ett visst
   prefix ökar vikten för just det paret.
 - **Föreslagna regler.** LLM:en eller en enkel heuristik ser mönster som

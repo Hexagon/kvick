@@ -114,6 +114,32 @@ class KvickTest {
         assertEquals("https://github.com/denoland/deno", k.topUri("gh den", now))
     }
 
+    @Test fun abbreviatesTheTriggerToo() {
+        var k = engine(emptyList())
+        val now = 1_000_000L
+        val croner = k.suggest("gh hexagon croner", now).first { it.title == "hexagon/croner" }
+        val core = k.suggest("gh honeywell core", now).first { it.title == "honeywell/core" }
+        k = k.record("gh hexagon croner", croner, now).record("gh honeywell core", core, now).record("gh honeywell core", core, now)
+        // Both match `g h c` word by word: the most used first.
+        val ghc = k.suggest("g h c", now).map { (it.target as? Target.Open)?.uri }
+        assertEquals(listOf("https://github.com/honeywell/core", "https://github.com/hexagon/croner"), ghc.take(2))
+        // A better match wins over use: `cr` starts croner, not core.
+        assertEquals("https://github.com/hexagon/croner", k.topUri("g h cr", now))
+        // Only what the user ran: no match, no history row.
+        assertTrue(k.suggest("g x c", now).none { it.source == Candidate.Source.HISTORY })
+    }
+
+    @Test fun matchLevels() {
+        assertEquals(1.0, Usage.match("gh hexagon croner", "gh hexagon croner"))
+        assertEquals(0.8, Usage.match("gh h c", "gh hexagon croner"))
+        assertEquals(0.6, Usage.match("gh hex", "gh hexagon croner"))
+        assertEquals(0.5, Usage.match("gh h c", "gh hexagon croner issues"))
+        assertEquals(0.4, Usage.match("g h c", "gh hexagon croner"))
+        assertEquals(0.3, Usage.match("g h", "gh hexagon croner"))
+        assertEquals(0.0, Usage.match("g x c", "gh hexagon croner"))
+        assertEquals(0.0, Usage.match("gh c h", "gh hexagon croner"))
+    }
+
     @Test fun userTriggerReplacesPackTrigger() {
         val pack = "[[rule]]\ntrigger = \"gh\"\nargs = \"r\"\nopen = \"https://github.com/{r}\"\n" +
             "[[rule]]\ntrigger = \"npm\"\nargs = \"p\"\nopen = \"https://www.npmjs.com/package/{p}\"\n"

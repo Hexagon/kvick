@@ -89,4 +89,54 @@ class AssistTest {
         assertTrue(problems("not toml = = =").any { "Not a valid rule" in it })
         assertTrue(problems(ok + "[alias]\nx = \"https://a\"\n").any { "Only a rule" in it })
     }
+
+    private val everyday = Kvick(
+        RuleSet(
+            listOf(
+                RuleSet.parse(
+                    """
+                    [[rule]]
+                    trigger = "a"
+                    pattern = "{time}"
+                    action = "alarm"
+                    description = "Set an alarm"
+                    examples = [{ input = "a 7:30", action = "alarm", time = "07:30" }]
+
+                    [[rule]]
+                    trigger = "t"
+                    pattern = "{duration}"
+                    action = "timer"
+                    description = "Start a timer"
+                    examples = [{ input = "t 10m", action = "timer", seconds = 600 }]
+                    """.trimIndent(),
+                ),
+            ),
+            listOf(RulesFile(alias = mapOf("cr" to "https://github.com/hexagon/croner"))),
+        ),
+    )
+
+    @Test fun rewritesARequestAsACommand() = runTest {
+        val rw = Assist.rewriteCommand(model("a 6:30"), "väck mig halv sju", everyday, 0)
+        assertEquals("a 6:30", rw?.command)
+        assertEquals(Target.Alarm(6, 30), rw?.result?.target)
+        assertEquals("t 10m", Assist.rewriteCommand(model("`t 10m`\nThis starts a timer."), "timer tio minuter", everyday, 0)?.command)
+        assertEquals("15% of 80", Assist.rewriteCommand(model("15% of 80"), "vad är 15 procent av 80", everyday, 0)?.command)
+    }
+
+    @Test fun rejectsWhatIsNotACommand() = runTest {
+        assertNull(Assist.rewriteCommand(model("no"), "what is the weather", everyday, 0))
+        assertNull(Assist.rewriteCommand(model("weather today"), "what is the weather", everyday, 0), "not a trigger")
+        assertNull(Assist.rewriteCommand(model("a soon"), "wake me up soon", everyday, 0), "no real result")
+        assertNull(Assist.rewriteCommand(model("a 6:30"), "alarm", everyday, 0), "one word is not asked")
+        assertNull(Assist.rewriteCommand(model(null), "väck mig halv sju", everyday, 0))
+    }
+
+    @Test fun commandPromptIsShort() {
+        val prompt = Assist.commandPrompt("timer tio minuter", everyday.rules)
+        assertTrue("t 10m: Start a timer" in prompt)
+        assertTrue("cr: opens github.com/hexagon/croner" in prompt)
+        assertTrue(prompt.length < 2500, "about 600 tokens at most: ${prompt.length}")
+        val lines = Assist.promptCommands("timer tio minuter", everyday.rules)
+        assertEquals("t 10m: Start a timer", lines.first(), "the commands that share a word come first")
+    }
 }

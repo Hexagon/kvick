@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Edge AI: type it in your own words. When only the web search matches (`väck mig halv sju`, `timer tio minuter`),
+  Enter asks the on-device model for the command it means. It goes in the box (`a 6:30`) with its result in the list,
+  and Enter runs it. Kvick then remembers your words for it, so next time they find it at once, without the model.
+  The model only rewrites; the rules decide what runs, and a request with no matching command is searched as before.
+
 ## 0.1.0-beta.11
 
 - Answers right in the list: `23*1.25`, `= 2^10`, `15% of 80`, `200 + 10%`, `sqrt(2)`, and units: `72f c`,

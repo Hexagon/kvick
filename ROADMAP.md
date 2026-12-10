@@ -49,6 +49,10 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [ ] LiteRT-LM/Gemma i `foss`
 - [x] Modellen avgör vid osäkerhet, bara bland kandidaterna ([docs/local-inference.md](docs/local-inference.md))
 - [x] Föreslå en regel ad hoc, verifierad av `RuleCheck` och godkänd av användaren
+- [x] Fritext blir ett kommando efter Enter (`väck mig halv sju` → `a 6:30`), verifierat av motorn och inlärt i
+  historiken ([docs/local-inference.md](docs/local-inference.md))
+- [ ] Nyckelord för appar och inställningssidor, genererade en gång av modellen och sparade, så att `terminal` hittar
+  JuiceSSH utan modell i snabba vägen
 - [ ] Regelförslag utifrån historiken
 
 ## Fas 4 – Publicering

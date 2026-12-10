@@ -1,6 +1,6 @@
 # Lokal inferens: så fungerar det
 
-Kvick fungerar fullt ut utan språkmodell. Modellen är en hjälp i två lägen och har aldrig sista ordet.
+Kvick fungerar fullt ut utan språkmodell. Modellen är en hjälp i tre lägen och har aldrig sista ordet.
 Reglerna i `core` avgör alltid vad som får hända.
 
 ## Var modellen används
@@ -8,6 +8,7 @@ Reglerna i `core` avgör alltid vad som får hända.
 | Läge | När | Vad modellen får göra | Kod |
 |---|---|---|---|
 | **1. Avgöra vid osäkerhet** | Efter Enter, när de två bästa träffarna ligger inom 6 poäng från varandra | Välja **en av de högst fem kandidater** som reglerna redan tagit fram. Den svarar med ett nummer. | `Assist.isUncertain`, `Assist.choose` |
+| **1b. Fritext blir ett kommando** | Efter Enter, när bara webbsöket matchade och inmatningen har minst två ord | Skriva om inmatningen som ett av användarens kommandon (`väck mig halv sju` → `a 6:30`). Motorn måste ge raden en riktig träff. Raden hamnar i rutan och användaren trycker Enter. | `Assist.rewriteCommand`, `Assist.acceptCommand` |
 | **2. Föreslå en ny regel** | När ingen regel matchar och användaren trycker *Make a rule for "…"* | Först: skriva om en fritt formulerad genväg ("make j open my ssh app") till `add <app eller länk> as <namn>`. Annars: skriva en regel i TOML. Motorn verifierar regeln, och användaren ser den och dess resultat innan den läggs till. | `Assist.rewriteShortcut`, `Shortcut`, `Assist.proposeRule`, `RuleCheck.check` |
 
 Modellen körs **aldrig** medan du skriver. Träfflistan kommer alltid enbart från reglerna, aliasen och historiken,
@@ -30,6 +31,27 @@ Modellen kan alltså bara ändra **ordningen** bland redan godkända mål. Den k
 
 När du väljer något lär sig frecency-rankningen av det, se `Usage`. Nästa gång är du därför sällan i ett osäkert
 läge för samma inmatning.
+
+## 1b. Fritext blir ett kommando
+
+Skriver du något som ingen regel förstår, till exempel `väck mig halv sju` eller `timer tio minuter`, är webbsöket
+den enda träffen. Trycker du Enter och modellen finns, frågar Kvick den först:
+
+- Prompten är kort med avsikt, eftersom telefonen läser hela prompten innan den svarar: en rad per trigger i de
+  påslagna paketen och dina regler (det längsta exemplet och beskrivningen fram till första kommatecknet), högst 15
+  av dina alias, och en rad var för kalkylatorn och enheter. Högst 30 rader; de som delar ett ord med inmatningen
+  först. Med alla standardpaket är den cirka 1 500 tecken (runt 400 tokens). Historiken och `rules.toml` skickas inte.
+- Modellen svarar med en rad, kommandot, eller `no`.
+- `Assist.acceptCommand` godtar svaret bara om det första ordet är en trigger eller ett alias (eller raden är en
+  uträkning), och motorns bästa träff för raden är något som kan köras: inte webbsöket, inte en inställningsrad eller
+  ett meddelande. Annars ignoreras svaret.
+- Ett godtaget kommando läggs i rutan, och listan visar vad det gör. Inget körs förrän du trycker Enter igen. Du ser
+  alltså vad modellen menade, och lär dig kommandot.
+- Kör du det, sparas också det du först skrev på träffen i historiken (`Usage`). Nästa gång hittar den vanliga
+  sökningen `väck mig halv sju` direkt, på några millisekunder, utan modellen.
+- Svarar modellen `no`, inget giltigt eller inte inom 4 sekunder, körs webbsöket som förut. Samma inmatning frågar
+  inte modellen igen medan rutan är öppen.
+- Ett enda ord frågar aldrig modellen (det är en app, ett alias eller ett sökord).
 
 ## 2. Föreslå en ny regel
 

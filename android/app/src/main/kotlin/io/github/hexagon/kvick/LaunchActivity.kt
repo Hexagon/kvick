@@ -146,13 +146,20 @@ class LaunchActivity : ComponentActivity() {
         return true
     }
 
-    /** Runs a candidate; false if the input box should stay open. */
-    private fun run(input: String, candidate: Candidate) {
+    /**
+     * Runs a candidate; false if the input box should stay open. [learn] is what was typed before the model rewrote it
+     * as a command: it is recorded too, so the same words find the result next time without the model.
+     */
+    private fun run(input: String, candidate: Candidate, learn: String?) {
         val store = Store.get(this)
         if (candidate.target is Target.AddAlias || candidate.target is Target.Notice || candidate.target is Target.Configure) return
         if (Runner.run(this, candidate.target)) {
             val engine = store.engine()
-            lifecycleScope.launch(Dispatchers.IO) { store.record(engine, input, candidate, System.currentTimeMillis()) }
+            lifecycleScope.launch(Dispatchers.IO) {
+                val now = System.currentTimeMillis()
+                store.record(engine, input, candidate, now)
+                if (learn != null) store.record(store.engine(), learn, candidate, now)
+            }
             finishAndRemoveTask()
         }
     }
@@ -170,7 +177,7 @@ class LaunchActivity : ComponentActivity() {
 private fun Launcher(
     store: Store,
     initial: String,
-    onRun: (String, Candidate) -> Unit,
+    onRun: (input: String, candidate: Candidate, learn: String?) -> Unit,
     /** Opens the settings: with the rules text plus a draft rule ("Make a rule" without a model), or at a pack. */
     onSettings: (draft: String?, pack: String?) -> Unit,
     onDismiss: () -> Unit,
@@ -183,6 +190,10 @@ private fun Launcher(
     var modelReady by remember { mutableStateOf(false) }
     var thinking by remember { mutableStateOf(false) }
     var proposal by remember { mutableStateOf<RuleCheck.Result?>(null) }
+    /** What was typed, and the command the model rewrote it as ([Assist.rewriteCommand]). */
+    var rewritten by remember { mutableStateOf<Pair<String, String>?>(null) }
+    /** Inputs the model found no command for: Enter searches the web for them at once. */
+    val noCommand = remember { mutableSetOf<String>() }
 
     LaunchedEffect(Unit) {
         modelReady = store.settings.useModel && Models.status(context) == ModelStatus.READY
@@ -199,13 +210,33 @@ private fun Launcher(
             }
             is Target.Configure -> onSettings(null, t.pack)
             is Target.Notice -> android.widget.Toast.makeText(context, t.message, android.widget.Toast.LENGTH_LONG).show()
-            else -> onRun(text, c)
+            else -> onRun(text, c, rewritten?.takeIf { it.second == text }?.first)
         }
     }
 
     /** Enter: the best result, unless it is too close to call; then the on-device model picks among the best. */
     fun go() {
         val top = results.firstOrNull() ?: return
+        // Only the web search: the model may know the command for it ("väck mig halv sju" → "a 6:30"). It goes in the
+        // box with its result in the list, and Enter runs it; if there is none, Enter searches as before.
+        if (modelReady && top.source == Candidate.Source.SEARCH && text !in noCommand) {
+            val original = text
+            thinking = true
+            scope.launch {
+                val rw = withTimeoutOrNull(4_000) {
+                    Assist.rewriteCommand(Models.model(context), original, store.engine(), System.currentTimeMillis())
+                }
+                thinking = false
+                if (rw == null) {
+                    noCommand += original
+                    return@launch runOrAdd(top)
+                }
+                rewritten = original to rw.command
+                text = rw.command
+                android.widget.Toast.makeText(context, resources.getString(R.string.rewritten, original, rw.result.title), android.widget.Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
         if (!modelReady || !Assist.isUncertain(results, text, store.engine().usage)) return runOrAdd(top)
         thinking = true
         scope.launch {
@@ -286,7 +317,7 @@ private fun Launcher(
                         onAccept = {
                             val error = store.appendRule(p.toml!!)
                             proposal = if (error == null) null else p.copy(problems = listOf(error))
-                            if (error == null) p.preview?.let { onRun(text, it) }
+                            if (error == null) p.preview?.let { onRun(text, it, null) }
                         },
                         onEdit = {
                             proposal = null

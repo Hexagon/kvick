@@ -23,6 +23,15 @@ class ExamplesTest {
         packs.sorted().forEach(::check)
     }
 
+    /** The rewrite prompt with every pack on: short enough to be read quickly on a phone (about 4 characters a token). */
+    @Test fun commandPromptWithAllPacks() {
+        val dir = System.getenv("KVICK_RULES_DIR")?.takeIf { it.isNotEmpty() }?.let(::File) ?: File("../rules/packs")
+        val all = RuleSet(dir.listFiles { f -> f.extension == "toml" }.orEmpty().map { RuleSet.parse(it.readText()) }, listOf(user))
+        val prompt = Assist.commandPrompt("väck mig halv sju i morgon", all)
+        println(prompt)
+        assertTrue(prompt.length < 3000, "${prompt.length} characters")
+    }
+
     private fun check(file: File) {
         val parsed = try { RuleSet.parse(file.readText()) } catch (e: RulesException) { fail("${file.name}: ${e.message}") }
         val k = Kvick(RuleSet(listOf(parsed), listOf(user)), mapOf("github_repo" to GithubRepoResolver { index }))

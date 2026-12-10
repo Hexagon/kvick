@@ -8,7 +8,10 @@ package io.github.hexagon.kvick.core
  *
  * 1. [choose]: after Enter, when the best results are too close to call ([isUncertain]). The model only picks
  *    one of the candidates the rules produced; it cannot add a target of its own.
- * 2. When nothing matched, on the user's request ("Make a rule"):
+ * 2. [rewriteCommand]: after Enter, when only the web search matched ("väck mig halv sju"), the model rewrites the
+ *    request as a Kvick command (`a 6:30`). The engine must give it a real result, and Kvick puts it in the input box
+ *    for the user to run; once run, what was typed is learned, so the model is not asked again for it.
+ * 3. When nothing matched, on the user's request ("Make a rule"):
  *    - [rewriteShortcut]: if the command asks for a shortcut in its own words ("make j open my ssh app"), the model
  *      rewrites it as `add <app or link> as <name>`. Kvick puts that in the input box, where [Shortcut] reads it
  *      like anything typed and the user presses Enter to add it.
@@ -54,6 +57,76 @@ object Assist {
         appendLine("Results:")
         options.forEachIndexed { i, c -> appendLine("${i + 1}. ${c.title} (${c.subtitle})") }
         append("Answer with the number only.")
+    }
+
+    /** A request rewritten as a command ([rewriteCommand]), with the result the engine gives it. */
+    data class Rewrite(val command: String, val result: Candidate)
+
+    /** How many commands the rewrite prompt lists, at most: about 15 tokens each, so the prompt stays short. */
+    const val MAX_COMMANDS_IN_PROMPT = 30
+
+    /**
+     * [input] in other words, as a command the rules understand: `timer tio minuter` → `t 10m`. Only for two words or
+     * more (one word is an app, an alias or a search). Null when the model says none fits, or its answer is not a
+     * command with a real result ([acceptCommand]).
+     */
+    suspend fun rewriteCommand(model: LocalModel, input: String, engine: Kvick, now: Long): Rewrite? {
+        if (input.trim().split(Regex("\\s+")).size < 2) return null
+        val answer = model.complete(commandPrompt(input, engine.rules)) ?: return null
+        return acceptCommand(input, answer, engine, now)
+    }
+
+    /**
+     * The model's [answer] if it is a command: its first word a trigger or an alias (or a calculation), and the engine's
+     * best result for it something that runs: not the web search, a setup row or a notice. It must differ from [input].
+     */
+    fun acceptCommand(input: String, answer: String, engine: Kvick, now: Long): Rewrite? {
+        val line = answer.lines().map { it.trim().trim('`', '"', '\'').removePrefix("Command:").trim().trimEnd('.') }
+            .firstOrNull { it.isNotEmpty() } ?: return null
+        if (line.equals("no", ignoreCase = true) || Usage.normalize(line) == Usage.normalize(input)) return null
+        val trigger = line.substringBefore(' ').lowercase()
+        val known = engine.rules.rules.any { it.rule.trigger.lowercase() == trigger } || trigger in engine.rules.aliases
+        val top = engine.top(line, now) ?: return null
+        val answered = top.target is Target.Copy
+        if (!known && !answered) return null
+        if (top.source == Candidate.Source.SEARCH) return null
+        if (top.target is Target.Configure || top.target is Target.Notice || top.target is Target.AddAlias) return null
+        return Rewrite(line, top)
+    }
+
+    /**
+     * The commands the user has, one line each (an example and what it does), those that share a word with [input]
+     * first; the user's aliases after them. Short on purpose: the phone reads the whole prompt before it answers.
+     */
+    fun commandPrompt(input: String, rules: RuleSet): String = buildString {
+        appendLine("Rewrite a request typed into a phone launcher as one of the launcher's commands.")
+        appendLine("Commands (example: what it does):")
+        promptCommands(input, rules).forEach { appendLine(it) }
+        appendLine("23*1.25: calculate")
+        appendLine("5 km to mi: convert units")
+        appendLine("Write the command the same way as its example: its first word, then the values from the request,")
+        appendLine("in the example's format (times as 6:30, durations as 10m). If no command fits, answer: no")
+        appendLine("Examples: \"väck mig halv sju\" -> a 6:30 (if the list has a), \"what's the weather\" -> no")
+        appendLine("Request: $input")
+        append("Command:")
+    }
+
+    private fun short(description: String): String {
+        val clause = description.split(Regex("[:,;(]")).first().trim()
+        return if (clause.length <= 45) clause else clause.take(45).substringBeforeLast(' ')
+    }
+
+    fun promptCommands(input: String, rules: RuleSet): List<String> {
+        val asked = words(input)
+        val byTrigger = rules.rules.map { it.rule }.groupBy { it.trigger.lowercase() }.mapNotNull { (_, same) ->
+            // The longest example shows the most (`a 7:30 gym` over `a 7`); the description up to its first clause.
+            val ex = same.flatMap { r -> r.examples.map { it to r } }.maxByOrNull { it.first.input.length } ?: return@mapNotNull null
+            "${ex.first.input}: ${short(ex.second.description ?: ex.second.trigger)}"
+        }
+        val aliases = rules.aliases.entries.take(15).map { (k, v) -> "$k: opens ${Kvick.display(v).take(40)}" }
+        return (byTrigger + aliases)
+            .sortedByDescending { line -> words(line).any { w -> asked.any { it.startsWith(w) || w.startsWith(it) } } }
+            .take(MAX_COMMANDS_IN_PROMPT)
     }
 
     /**

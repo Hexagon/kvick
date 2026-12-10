@@ -6,6 +6,7 @@
     <string name="hint">gh croner</string>
     <string name="search_description">Commands, shortcuts and apps from your Kvick rules</string>
     <string name="no_app">No app can open that.</string>
+    <string name="rewritten">“%1$s” → %2$s. Enter runs it.</string>
     <string name="copied">Copied %1$s</string>
     <string name="rules_error">Your rules.toml has an error, so only the defaults are used: %1$s</string>
 

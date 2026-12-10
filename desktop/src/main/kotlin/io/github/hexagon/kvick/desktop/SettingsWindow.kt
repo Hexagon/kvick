@@ -140,13 +140,13 @@ private fun NavItem(title: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Heading(text: String) = Text(text, style = MaterialTheme.typography.headlineSmall)
+internal fun Heading(text: String) = Text(text, style = MaterialTheme.typography.headlineSmall)
 
 @Composable
-private fun Section(text: String) = Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 10.dp))
+internal fun Section(text: String) = Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 10.dp))
 
 @Composable
-private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 private fun GeneralPage(app: App) {
@@ -323,6 +323,8 @@ private fun SettingField(st: Setting, value: String, onChange: (String) -> Unit)
                     Text(opt, modifier = Modifier.padding(start = 8.dp))
                 }
             }
+        } else if (st.type == Setting.LIST) {
+            ListSettingField(st, value, onChange)
         } else {
             OutlinedTextField(
                 value,
@@ -336,37 +338,10 @@ private fun SettingField(st: Setting, value: String, onChange: (String) -> Unit)
         val hint = listOfNotNull(
             st.description.takeIf { it.isNotBlank() },
             "Needed by this pack's commands.".takeIf { st.required && value.isBlank() },
-            "Comma separated.".takeIf { st.type == Setting.LIST },
             st.default.takeIf { it.isNotBlank() }?.let { "Default: $it." },
         ).joinToString(" ")
         if (hint.isNotBlank()) Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-}
-
-@Composable
-private fun RulesPage(app: App) {
-    val uri = LocalUriHandler.current
-    val draft = app.rulesDraft
-    var rules by remember(draft) { mutableStateOf(draft ?: app.store.readRules()) }
-    var state by remember(draft) {
-        mutableStateOf(if (draft != null) "A draft rule is at the end. Change its link, then Save; close without saving to drop it." else null)
-    }
-    Heading("Your rules")
-    Hint("Your own rules.toml. A trigger you define here replaces the default one on this computer. The same file works on Android.")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = {
-            state = app.store.saveRules(rules) ?: "✓ Saved"
-            if (state == "✓ Saved") app.rulesDraft = null
-        }) { Text("Save") }
-        OutlinedButton(onClick = { uri.openUri("https://kvick.56k.guru/rules/") }) { Text("Syntax") }
-    }
-    state?.let { Text(it, color = if (it.startsWith("✓")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
-    OutlinedTextField(
-        rules,
-        { rules = it; state = null },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 420.dp),
-        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-    )
 }
 
 @Composable
@@ -403,3 +378,31 @@ private fun AboutPage() {
 internal fun indexSummary(i: RepoIndex): String =
     if (i.updated == 0L) "No repositories indexed yet."
     else "${i.repos.size} repositories, updated ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(i.updated))}."
+
+/** A `list` setting as its entries, each changed or removed on its own, and a field to add one. Saved comma separated. */
+@Composable
+private fun ListSettingField(st: Setting, value: String, onChange: (String) -> Unit) {
+    var items by remember { mutableStateOf(value.split(',').map { it.trim() }.filter { it.isNotEmpty() }) }
+    var adding by remember { mutableStateOf("") }
+    fun update(list: List<String>) {
+        items = list
+        onChange(list.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(", "))
+    }
+    Text(st.title, style = MaterialTheme.typography.bodyLarge)
+    items.forEachIndexed { i, e ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(e, { v -> update(items.toMutableList().also { it[i] = v.replace(",", "") }) }, singleLine = true, modifier = Modifier.width(420.dp))
+            TextButton(onClick = { update(items.filterIndexed { j, _ -> j != i }) }) { Text("Remove") }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            adding,
+            { adding = it.replace(",", "") },
+            placeholder = { Text(st.placeholder.ifBlank { st.default }) },
+            singleLine = true,
+            modifier = Modifier.width(420.dp),
+        )
+        TextButton(onClick = { update(items + adding.trim()); adding = "" }, enabled = adding.isNotBlank()) { Text("Add") }
+    }
+}

@@ -36,7 +36,7 @@ När en punkt är klar, bocka av den här i samma ändring.
   mest använt först ([03-architecture](docs/plan/03-architecture.md))
 - [ ] Slumpad platshållare i inmatningsrutan, ur historik, alias och paketens exempel
 - [ ] Widgeten visar ett utgråat förslag i stället för "Kvick"
-- [ ] Regeleditor i inställningarna (listor, formulär, testrad); `rules.toml` finns kvar som Avancerat
+- [x] Regeleditor i inställningarna (listor, formulär, testrad); `rules.toml` finns kvar som Avancerat
   ([04-rules](docs/plan/04-rules.md))
 - [ ] Import och export av regler, regelpaket från [kvick-rules](https://github.com/Hexagon/kvick-rules)
 - [x] Release på GitHub och Obtainium (betor)

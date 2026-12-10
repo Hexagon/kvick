@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A rule editor in the settings. *Your rules* lists your shortcuts and commands, with search; tap one to change or
+  delete it in a form, or add a new one. A command's form has its trigger, the words after it, what it does (a link,
+  a timer, an alarm or a settings page) and commands to try it with, each showing its result as you type; *Save*
+  works only when they match, and they are kept as the rule's examples. Your rules.toml keeps its comments and order,
+  and is still there as *Advanced*. *Default commands* lets you take over a pack's trigger to change it.
+- Pack settings that are lists (such as the GitHub owners to index) show one entry per row, each changed or removed
+  on its own.
+
 ## 0.1.0-beta.12
 
 - Edge AI: type it in your own words. When only the web search matches (`väck mig halv sju`, `timer tio minuter`),

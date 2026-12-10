@@ -120,21 +120,29 @@ räcka: `gh cross-org image` ska ge `cross-org/image`, precis som `gh cross-org/
   över själv, i `rules.toml`.
 - Appar hittas också direkt: `juice` ger JuiceSSH, men rankas under regelträffar.
 
-## Regeleditor i inställningarna (planerat)
+## Regeleditor i inställningarna
 
-I dag redigeras egna regler som rå TOML. En editor i inställningarna ska göra det utan att man kan syntaxen.
+Egna regler redigeras i formulär, utan att man behöver kunna syntaxen. Logiken finns i `core/RulesEditor.kt`, så
+Android och Windows har samma editor; bara formulären är plattformsspecifika.
 
-- **Listor:** genvägar (`[alias]`) och regler, var för sig, med sökning. Paketens regler visas också, utan att
-  kunna ändras, med en knapp för att ta över en trigger som en egen regel.
-- **Formulär per regel:** trigger, mönster eller argument, vad som ska hända (öppna länk med mall, timer, alarm,
-  inställningar, app), beskrivning. Platshållarna i mönstret listas och kan stoppas in i länken med ett tryck.
-- **Testrad:** ett fält där man skriver en inmatning och direkt ser vad regeln ger, via `RuleCheck`. Spara går
-  bara när regeln är giltig och exemplet fungerar.
-- **`rules.toml` är fortfarande sanningen.** Editorn skriver till filen och behåller kommentarer och ordning
-  (samma teknik som `Shortcut.addAlias`). Rå TOML finns kvar som *Avancerat*, för synk och för det formuläret
-  inte täcker.
-- Logiken (läsa, ändra och skriva tillbaka en regel i texten) ligger i `core/`, så att Windows-appen och senare
-  webbläsartillägget får samma editor. Bara formuläret är plattformsspecifikt.
+- **Listor:** genvägar (`[alias]`) och kommandon (`[[rule]]`), var för sig, med sökning. Ett tryck öppnar posten i
+  ett formulär där den kan ändras eller tas bort. *Standardkommandon* listar paketens triggers som användaren inte
+  har tagit över; *Ta över* kopierar alla paketets regler för triggern till `rules.toml`.
+- **Formulär för genvägar:** namn och vad den öppnar (länk eller `app:`). Installerade appar föreslås medan man
+  skriver. Samma kontroller som `add … as …` (`Shortcut.problem`).
+- **Formulär för kommandon:** trigger, orden efter triggern (mönstret), vad som händer (öppna länk, timer, alarm,
+  inställningar), länken och beskrivning. Platshållarna i mönstret visas och stoppas in i länken med ett tryck. Är
+  orden oförändrade behålls `args`; `resolve` behålls men visas bara.
+- **Testrad:** kommandon att prova regeln med. Varje rad visar direkt vad motorn ger med den ändrade filen. Spara
+  går bara när regeln är giltig och varje testrad matchas av en regel. Testraderna sparas som regelns `examples`,
+  med det de ger.
+- **`rules.toml` är fortfarande sanningen.** Editorn byter bara ut den post som ändras och behåller kommentarer,
+  ordning och tomma rader runt den (kommentarer inne i en ändrad regel försvinner). Varje ändring kontrolleras
+  genom att resultatet tolkas; har filen en form editorn inte kan ändra rad för rad (till exempel en inline-tabell
+  `alias = { … }`) säger den det och hänvisar till *Avancerat*, den råa filen, som finns kvar för synk och för det
+  formulären inte täcker (`[defaults]`).
+- Paketinställningar av typen `list` visas som en lista där varje post ändras eller tas bort för sig. De sparas som
+  förut, kommaseparerade.
 
 ## Åtgärder
 

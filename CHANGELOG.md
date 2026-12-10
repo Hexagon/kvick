@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.12
+
 - Edge AI: type it in your own words. When only the web search matches (`väck mig halv sju`, `timer tio minuter`),
   Enter asks the on-device model for the command it means. It goes in the box (`a 6:30`) with its result in the list,
   and Enter runs it. Kvick then remembers your words for it, so next time they find it at once, without the model.

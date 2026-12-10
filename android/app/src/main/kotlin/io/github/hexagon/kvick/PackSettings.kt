@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import io.github.hexagon.kvick.core.RulesFile
@@ -139,6 +141,7 @@ private fun SettingField(st: Setting, value: String, onChange: (String) -> Unit)
                     }
                 }
             }
+            Setting.LIST -> ListSettingField(st, value, onChange)
             else -> OutlinedTextField(
                 value,
                 onChange,
@@ -151,9 +154,53 @@ private fun SettingField(st: Setting, value: String, onChange: (String) -> Unit)
         val hint = listOfNotNull(
             st.description.takeIf { it.isNotBlank() },
             if (st.required && value.isBlank()) stringResource(R.string.setting_required) else null,
-            if (st.type == Setting.LIST) stringResource(R.string.setting_list_hint) else null,
             st.default.takeIf { it.isNotBlank() }?.let { stringResource(R.string.setting_default, it) },
         ).joinToString(" ")
         if (hint.isNotBlank()) Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * A `list` setting as its entries, each changed or removed on its own, and a field to add one. It is saved as
+ * before, comma separated.
+ */
+@Composable
+private fun ListSettingField(st: Setting, value: String, onChange: (String) -> Unit) {
+    // Kept here while editing, so an entry being retyped does not vanish when it is empty for a moment.
+    var items by remember { mutableStateOf(value.split(',').map { it.trim() }.filter { it.isNotEmpty() }) }
+    var adding by remember { mutableStateOf("") }
+    fun update(list: List<String>) {
+        items = list
+        onChange(list.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(", "))
+    }
+    Text(st.title, style = MaterialTheme.typography.bodyLarge)
+    Column {
+        items.forEachIndexed { i, e ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    e,
+                    { v -> update(items.toMutableList().also { it[i] = v.replace(",", "") }) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                val remove = stringResource(R.string.setting_list_remove, e)
+                androidx.compose.material3.TextButton(onClick = { update(items.filterIndexed { j, _ -> j != i }) }) {
+                    Text("✕", modifier = Modifier.semantics { contentDescription = remove })
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                adding,
+                { adding = it.replace(",", "") },
+                placeholder = { Text(st.placeholder.ifBlank { st.default }) },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            androidx.compose.material3.TextButton(
+                onClick = { update(items + adding.trim()); adding = "" },
+                enabled = adding.isNotBlank(),
+            ) { Text(stringResource(R.string.setting_list_add)) }
+        }
     }
 }

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -26,7 +25,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -298,27 +295,6 @@ private fun OpenPage(
     else Text(stringResource(R.string.tile_manual), style = MaterialTheme.typography.bodySmall)
     Text(stringResource(R.string.select_hint), style = MaterialTheme.typography.bodySmall)
     Button(onClick = tryIt) { Text(stringResource(R.string.try_button)) }
-}
-
-@Composable
-private fun RulesPage(store: Store, draft: String?, back: () -> Unit) {
-    val uri = LocalUriHandler.current
-    var rules by remember { mutableStateOf(draft ?: store.readRules()) }
-    val draftNote = stringResource(R.string.rules_draft)
-    var rulesState by remember { mutableStateOf(if (draft != null) draftNote else null) }
-    PageHeader(stringResource(R.string.rules_title), back)
-    Text(stringResource(R.string.rules_text), style = MaterialTheme.typography.bodySmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { rulesState = store.saveRules(rules) ?: "✓" }) { Text(stringResource(R.string.rules_save)) }
-        OutlinedButton(onClick = { uri.openUri("https://kvick.56k.guru/rules/") }) { Text(stringResource(R.string.rules_help)) }
-    }
-    rulesState?.let { Text(it, color = if (it == "✓") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
-    OutlinedTextField(
-        rules,
-        { rules = it; rulesState = null },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 320.dp),
-        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-    )
 }
 
 @Composable

@@ -119,9 +119,6 @@ class Store private constructor(private val context: Context) {
     fun engine(): Kvick = engine ?: build().also { engine = it }
 
     private fun build(): Kvick {
-        val fromSettings = RulesFile(
-            defaults = settings.values.filterValues { it.isNotBlank() },
-        )
         val user = try {
             rulesError = null
             readRules().takeIf { it.isNotBlank() }?.let { RuleSet.parse(it) }
@@ -129,6 +126,15 @@ class Store private constructor(private val context: Context) {
             rulesError = e.message
             null
         }
+        return engine(user, usage)
+    }
+
+    /** The engine with [rulesText] as the user's rules, without history: to try a rule in the editor. */
+    fun engineFor(rulesText: String): Kvick =
+        engine(rulesText.takeIf { it.isNotBlank() }?.let { RuleSet.parse(it) }, Usage())
+
+    private fun engine(user: RulesFile?, usage: Usage): Kvick {
+        val fromSettings = RulesFile(defaults = settings.values.filterValues { it.isNotBlank() })
         val repos = index.repos.map { Repo(it.owner, it.name, it.description) }
         return Kvick(
             RuleSet(packs.filter { it.pack?.name !in settings.disabledPacks }, listOfNotNull(fromSettings, user)),

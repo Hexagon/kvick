@@ -22,6 +22,7 @@ object RulesEditor {
         else -> "{q...}"
     }
 
+    private val PLACEHOLDER = Regex("\\{[^}]*}")
     private val HEADER = Regex("^\\s*\\[\\[?\\s*([A-Za-z0-9_.-]+)\\s*]]?\\s*(#.*)?$")
     private val KEY = Regex("^\\s*(?:\"((?:[^\"\\\\]|\\\\.)*)\"|([A-Za-z0-9_-]+))\\s*=")
     private val BARE_KEY = Regex("^[A-Za-z0-9_-]+$")
@@ -44,9 +45,10 @@ object RulesEditor {
     }
 
     /** [text] with the shortcut [old] replaced by [name] → [value], or with a new one when [old] is null. */
-    fun setAlias(text: String, old: String?, name: String, value: String): String {
+    fun setAlias(text: String, old: String?, name: String, rawValue: String): String {
         val file = read(text) ?: throw RulesException("Your rules.toml has an error.")
         val key = name.trim().lowercase()
+        val value = aliasValue(rawValue)
         val out = if (old == null) {
             Shortcut.addAlias(text, key, value.trim())
         } else {
@@ -57,6 +59,13 @@ object RulesEditor {
         }
         val want = LinkedHashMap(file.alias).apply { if (old != null) remove(old); put(key, value.trim()) }
         return verify(out) { it.alias == want && it.rule == file.rule }
+    }
+
+    /** What a shortcut stores for [value]: `example.com` as `https://example.com`, anything else as typed. */
+    fun aliasValue(value: String): String {
+        val v = value.trim()
+        if (v.startsWith(Shortcut.APP_SCHEME) || v.contains("://")) return v
+        return Kvick.url(v) ?: v
     }
 
     /** [text] without the shortcut [name]. */
@@ -87,7 +96,7 @@ object RulesEditor {
         val trigger: String = "",
         val words: String = "{q...}",
         val kind: String = OPEN,
-        val open: String = "https://",
+        val open: String = "",
         val description: String = "",
         /** Commands to try the rule with; saved as its examples, with what they give. */
         val tests: List<String> = emptyList(),
@@ -98,6 +107,63 @@ object RulesEditor {
         /** The placeholders in [words], to put into the link; empty while the words do not parse. */
         val placeholders: List<String>
             get() = try { Pattern(words).placeholders.map { it.name } } catch (_: RulesException) { emptyList() }
+
+        /**
+         * The form with the trigger [t]: the commands to try follow it, so renaming `so` to `st` turns `so kotlin`
+         * into `st kotlin`, and a first empty command becomes `st `.
+         */
+        fun withTrigger(t: String): Form {
+            val old = trigger.trim().lowercase()
+            val new = t.trim().lowercase()
+            val moved = tests.map { test ->
+                val words = test.trimStart()
+                when {
+                    words.isEmpty() || old.isNotEmpty() && words.lowercase() == old -> if (new.isEmpty()) "" else "$new "
+                    old.isNotEmpty() && words.lowercase().startsWith("$old ") -> if (new.isEmpty()) words.substringAfter(' ') else "$new " + words.substringAfter(' ')
+                    else -> test
+                }
+            }
+            return copy(trigger = t.trim(), tests = moved)
+        }
+
+        /** The form as [kind]: the words follow the kind unless the user changed them. */
+        fun withKind(k: String): Form {
+            val keep = words.isNotBlank() && words != defaultWords(kind)
+            return copy(kind = k, words = if (keep) words else defaultWords(k))
+        }
+
+        /**
+         * A link with a placeholder in place of the words a command to try puts there: with the words `{q...}`, the
+         * command `so kotlin flow` and the link `https://stackoverflow.com/search?q=kotlin+flow`, the link
+         * `https://stackoverflow.com/search?q={q|join:+}`. One placeholder at a time, the longest value first; null
+         * when each is in the link already or its words are not. So a link copied from the browser after a search
+         * becomes the rule's link in a tap.
+         */
+        fun linkFromExample(): LinkSuggestion? {
+            if (kind != OPEN) return null
+            val pattern = try { Pattern(words) } catch (_: RulesException) { return null }
+            val present = Template.names(open).toSet()
+            val taken = PLACEHOLDER.findAll(open).map { it.range }.toList()
+            val t = trigger.trim().lowercase()
+            for (test in tests) {
+                val args = test.trim().takeIf { it.lowercase().startsWith("$t ") }?.substringAfter(' ') ?: continue
+                val captured = pattern.match(args) ?: continue
+                val slots = pattern.placeholders.filter { it.name !in present }
+                for (p in slots.sortedByDescending { captured[it.name].orEmpty().joinToString(" ").length }) {
+                    val ws = captured[p.name].orEmpty().ifEmpty { continue }
+                    val seps = if (ws.size == 1) listOf("-") else listOf("+", "%20", "-", "_")
+                    for (sep in seps) {
+                        val found = ws.joinToString(sep) { Template.encode(it) }
+                        var i = open.indexOf(found, ignoreCase = true)
+                        while (i >= 0 && taken.any { i <= it.last && i + found.length > it.first }) i = open.indexOf(found, i + 1, ignoreCase = true)
+                        if (i < 0) continue
+                        val ph = if (sep == "-") "{${p.name}}" else "{${p.name}|join:$sep}"
+                        return LinkSuggestion(ws.joinToString(" "), ph, open.replaceRange(i, i + found.length, ph))
+                    }
+                }
+            }
+            return null
+        }
 
         fun toRule(examples: List<Example> = emptyList()): Rule {
             val keepArgs = args != null && Pattern.fromArgs(args).source == words.trim()
@@ -126,6 +192,9 @@ object RulesEditor {
             )
         }
     }
+
+    /** [placeholder] in place of [words] makes [link]. */
+    data class LinkSuggestion(val words: String, val placeholder: String, val link: String)
 
     /** What [form] would save: the new text of rules.toml, what each test gives, and what is wrong. */
     data class Check(val text: String?, val results: List<Pair<String, Candidate?>>, val problems: List<String>) {

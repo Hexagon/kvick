@@ -130,4 +130,44 @@ class RulesEditorTest {
     @Test fun escapesStrings() {
         assertEquals("\"a \\\"b\\\" \\\\ c\"", RulesEditor.str("a \"b\" \\ c"))
     }
+
+    @Test fun testsFollowTheTrigger() {
+        val f = RulesEditor.Form(tests = listOf("")).withTrigger("s").withTrigger("so")
+        assertEquals(listOf("so "), f.tests)
+        val renamed = f.copy(tests = listOf("so kotlin", "other x", "so")).withTrigger("st")
+        assertEquals(listOf("st kotlin", "other x", "st "), renamed.tests)
+    }
+
+    @Test fun kindChangesTheWordsUnlessChanged() {
+        val f = RulesEditor.Form()
+        assertEquals("{duration}", f.withKind(Actions.TIMER).words)
+        assertEquals("{x} y", f.copy(words = "{x} y").withKind(Actions.TIMER).words)
+    }
+
+    @Test fun linkFromAnExample() {
+        val f = RulesEditor.Form(trigger = "so", tests = listOf("so kotlin flow"), open = "https://stackoverflow.com/search?q=kotlin+flow&tab=new")
+        assertEquals(RulesEditor.LinkSuggestion("kotlin flow", "{q|join:+}", "https://stackoverflow.com/search?q={q|join:+}&tab=new"), f.linkFromExample())
+        val one = f.copy(tests = listOf("so Kotlin"), open = "https://example.com/wiki/kotlin")
+        assertEquals(RulesEditor.LinkSuggestion("Kotlin", "{q}", "https://example.com/wiki/{q}"), one.linkFromExample())
+        val spaces = f.copy(open = "https://example.com/?s=kotlin%20flow")
+        assertEquals("https://example.com/?s={q|join:%20}", spaces.linkFromExample()?.link)
+        assertNull(f.copy(open = "https://example.com/{q}").linkFromExample())
+        assertNull(f.copy(open = "https://example.com/").linkFromExample())
+        // Two placeholders: each is found where it is.
+        val two = RulesEditor.Form(trigger = "r", words = "{sub} {q...}", tests = listOf("r kotlin coroutines"), open = "https://reddit.com/r/kotlin/search?q=coroutines")
+        val first = two.linkFromExample()!!
+        assertEquals("https://reddit.com/r/kotlin/search?q={q}", first.link)
+        assertEquals("https://reddit.com/r/{sub}/search?q={q}", two.copy(open = first.link).linkFromExample()?.link)
+        // And the result is a rule that gives the same link back.
+        val rule = f.copy(trigger = "sx", tests = listOf("sx kotlin flow"), open = f.linkFromExample()!!.link)
+        val check = RulesEditor.check(text, null, rule, engineFor)
+        assertEquals("https://stackoverflow.com/search?q=kotlin+flow&tab=new", (check.results.single().second?.target as Target.Open).uri)
+    }
+
+    @Test fun aliasLinksGetAScheme() {
+        assertEquals("https://news.ycombinator.com", RulesEditor.aliasValue(" news.ycombinator.com "))
+        assertEquals("app:com.example", RulesEditor.aliasValue("app:com.example"))
+        val out = RulesEditor.setAlias(text, null, "ex", "example.org/x")
+        assertEquals("https://example.org/x", RulesEditor.read(out)!!.alias["ex"])
+    }
 }

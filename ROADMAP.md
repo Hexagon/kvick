@@ -69,7 +69,16 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [ ] Testa på riktiga datorer (Windows 10 och 11, hög DPI, flera skärmar)
 - [ ] Kodsignering (SmartScreen), winget
 - [ ] Lokal modell: Windows AI APIs (Phi Silica) på Copilot+-datorer
-- [ ] Linux: paket (AppImage/Flatpak) och snabbtangent via skrivbordsmiljön
+
+## Fas 6 – Linux ([docs/plan/09-windows.md](docs/plan/09-windows.md#linux))
+- [ ] GUI: samma `desktop/`-app, med systemfält (StatusNotifierItem), appar från `.desktop`-filer, `s` till
+  skrivbordsmiljöns inställningar (GNOME, KDE) och timer och alarm som notiser
+- [ ] Snabbtangent via skrivbordsmiljön: kortkommandot kör `kvick`, och en körande instans öppnar rutan (Wayland
+  låter inte appen ta en global tangent själv)
+- [ ] Paket: AppImage och Flatpak (Flathub) i varje release
+- [ ] CLI: `kvick gh croner` öppnar översta träffen (`xdg-open`), `kvick --list gh cr` skriver träffarna. Samma
+  `core`, `rules.toml` och historik som GUI:t.
+- [ ] Walker/Rofi-plugin ovanpå CLI:n
 
 ## Senare
 - [ ] `browser/`: Chrome/Edge-tillägg med omnibox-nyckelord, `core` via Kotlin/JS

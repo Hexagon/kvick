@@ -38,8 +38,13 @@ Windows-tangent. Det är inte verifierat att den är ledig på alla datorer.
 
 ## Linux
 
-Samma desktop-app, med snabbtangenten satt via skrivbordsmiljön (GNOME/KDE/Hyprland), plus en CLI (`kvick gh croner`)
-och en Walker/Rofi-plugin.
+Fas 6 i [ROADMAP](../../ROADMAP.md). Samma desktop-app, med snabbtangenten satt via skrivbordsmiljön
+(GNOME/KDE/Hyprland): kortkommandot kör `kvick`, och en körande instans öppnar rutan, eftersom Wayland inte låter en
+app ta en global tangent själv. Appar läses från `.desktop`-filer, systemfältet går via StatusNotifierItem och timer
+och alarm blir notiser. Paket: AppImage och Flatpak.
+
+Plus en CLI på samma `core`, `rules.toml` och historik: `kvick gh croner` öppnar översta träffen med `xdg-open`, och
+`kvick --list gh cr` skriver träffarna, en per rad. Den blir grunden för en Walker/Rofi-plugin.
 
 ## Så är det byggt (desktop/)
 

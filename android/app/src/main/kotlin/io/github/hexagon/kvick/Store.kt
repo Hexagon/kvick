@@ -68,6 +68,8 @@ class Store private constructor(private val context: Context) {
     /** The owners whose repositories are indexed (the github pack's setting). */
     val indexOwners: List<String>
         get() = settings.values["github_index"].orEmpty().split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+            // Unset: the user's own repositories, so `gh h s` finds hexagon/spotweb without a second setting.
+            .ifEmpty { listOfNotNull(settings.values["github_owner"]?.trim()?.takeIf { it.isNotEmpty() }) }
 
     /** Saves the values of a pack's settings; blank removes a value, so the pack's default applies. */
     fun saveValues(changed: Map<String, String>) {

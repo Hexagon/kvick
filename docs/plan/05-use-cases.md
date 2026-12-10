@@ -20,7 +20,7 @@
 | `ring mamma` / `sms anna kommer 10 min sen` | Ringer eller skickar sms till en kontakt |
 | `nav jobbet` / `karta ica` | Startar navigering, med sparade platser som alias |
 | `sl centralen` / `vt brunnsparken` | Visar avgångar i kollektivtrafiken (Trafiklab-API) |
-| `= 23*1.25` / `5 usd sek` / `72f c` | Räknar ut och omvandlar enheter direkt i listan |
+| `= 23*1.25` / `15% of 80` / `72f c` / `5 km to mi` | Räknar ut och omvandlar enheter direkt i listan; Enter kopierar svaret (`core/Answer.kt`). Valutor (`5 usd sek`) kräver kurser från nätet och väntar. |
 | `tr hej → en` | Översätter (ML Kit Translate, lokalt) |
 | `w` | Visar vädret i listan |
 

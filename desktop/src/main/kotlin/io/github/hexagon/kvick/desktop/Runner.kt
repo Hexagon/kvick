@@ -45,6 +45,10 @@ class Runner(private val scope: CoroutineScope, private val notify: (title: Stri
             null
         }
         is Target.Notice -> target.message
+        is Target.Copy -> {
+            java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(target.text), null)
+            null
+        }
         is Target.AddAlias, is Target.Configure -> null // The input box does these.
     }
 

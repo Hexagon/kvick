@@ -22,8 +22,9 @@ class Kvick(
         val found = mutableListOf<Candidate>()
         found += Shortcut.candidates(text, this, apps(), registry)
         found += link(text)
+        found += Answer.candidates(text)
         found += aliases(text)
-        found += ruleMatches(text)
+        found += ruleMatches(text, now)
         found += setupRows(text)
         found += appMatches(text)
         found += history(text, now)
@@ -40,7 +41,7 @@ class Kvick(
     /** The best candidate, as Enter runs it. */
     fun top(input: String, now: Long): Candidate? = suggest(input, now, 2).firstOrNull()
 
-    fun record(input: String, candidate: Candidate, now: Long) = Kvick(rules, resolvers, usage.record(input, candidate, now), apps, registry)
+    fun record(input: String, candidate: Candidate, now: Long) = if (candidate.target is Target.Copy) this else Kvick(rules, resolvers, usage.record(input, candidate, now), apps, registry)
 
     /** The same engine with other rules: for checking a rule before it is added. */
     fun withRules(other: RuleSet) = Kvick(other, resolvers, usage, apps, registry)
@@ -82,7 +83,7 @@ class Kvick(
         .take(5)
         .map { (a, s) -> Candidate(a.label, "App", Target.App(a.id), 50.0 + 35.0 * s, Candidate.Source.APP) }
 
-    private fun ruleMatches(text: String): List<Candidate> {
+    private fun ruleMatches(text: String, now: Long): List<Candidate> {
         val trigger = text.substringBefore(' ').lowercase()
         val args = text.substringAfter(' ', "")
         val out = mutableListOf<Candidate>()
@@ -90,12 +91,12 @@ class Kvick(
             if (cr.rule.trigger.lowercase() != trigger) continue
             val captured = cr.pattern.match(args) ?: continue
             val base = 80.0 + min(cr.pattern.specificity, 15)
-            out += expand(cr, captured, base)
+            out += expand(cr, captured, base, now)
         }
         return out
     }
 
-    private fun expand(cr: CompiledRule, captured: Map<String, List<String>>, base: Double): List<Candidate> {
+    private fun expand(cr: CompiledRule, captured: Map<String, List<String>>, base: Double, now: Long): List<Candidate> {
         val rule = cr.rule
         val values = rules.defaults.mapValues { listOf(it.value) } + captured
         if (rule.action == Actions.TIMER) {
@@ -117,10 +118,12 @@ class Kvick(
         if (rule.resolve != null && slot != null) {
             val words = captured[slot.name] ?: return emptyList()
             val resolved = resolver?.resolve(words, rules.defaults) ?: emptyList()
-            return resolved.take(5).mapNotNull { r ->
+            // The five best, counting how often each was chosen: a repository used every day is not cut for
+            // five that only match as well.
+            return resolved.take(50).mapNotNull { r ->
                 val uri = fillOrNull(open, values + (slot.name to listOf(r.value)), setOf(slot.name)) ?: return@mapNotNull null
                 Candidate(r.label, display(uri), Target.Open(uri), base - 10.0 * (1.0 - r.score))
-            }
+            }.sortedByDescending { it.score + 8.0 * ln(1.0 + usage.frecency(it.target.key, now)) }.take(5)
         }
         val uri = fillOrNull(open, values) ?: return emptyList()
         return listOf(Candidate(display(uri), rule.description ?: rule.trigger, Target.Open(uri), base))

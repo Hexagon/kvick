@@ -16,7 +16,7 @@ required = true
 key = "github_index"
 title = "Owners to index"
 type = "list"
-description = "Their public repositories are fetched from the GitHub API once a day, so gh cr p finds croner-py. Only these names are sent."
+description = "Their public repositories are fetched from the GitHub API once a day, so gh cr p finds croner-py. Empty: your own user above. Only these names are sent."
 placeholder = "hexagon, denoland"
 
 [[rule]]

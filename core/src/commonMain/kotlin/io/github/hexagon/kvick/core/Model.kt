@@ -117,6 +117,12 @@ sealed interface Target {
         override val key get() = "configure:$pack"
     }
 
+    /** An answer shown in the list ([Answer]): running it copies [text] to the clipboard. Never recorded as a use. */
+    @Serializable
+    data class Copy(val text: String) : Target {
+        override val key get() = "copy:$text"
+    }
+
     /** Runs nothing: tells the user why (a shortcut that cannot be added, for example). */
     @Serializable
     data class Notice(val message: String) : Target {

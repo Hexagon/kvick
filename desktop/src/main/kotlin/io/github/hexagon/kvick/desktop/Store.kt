@@ -55,6 +55,8 @@ class Store(val dir: File = defaultDir()) {
 
     val indexOwners: List<String>
         get() = settings.values["github_index"].orEmpty().split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+            // Unset: the user's own repositories, so `gh h s` finds hexagon/spotweb without a second setting.
+            .ifEmpty { listOfNotNull(settings.values["github_owner"]?.trim()?.takeIf { it.isNotEmpty() }) }
 
     @Volatile var index: RepoIndex = read(indexFile) ?: RepoIndex()
         private set

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The rule editor is quicker to use and more compact. Paste the link of a search and write the same search to try:
+  one tap turns the words in the link into `{q}`, with the right `+` or `%20` between them. What a command does is a
+  row of chips, with help for the words each kind reads. The commands to try follow the trigger when you rename it,
+  and the form shows what is wrong only once you have changed something. Shortcuts take a bare `example.com` and
+  pick apps from chips. Add sits on each list's heading, the search field shows once you have more than six rules,
+  and Delete asks once more.
 - Spaces instead of `/`: `gh cross-org image` opens cross-org/image, `gh denoland deno` denoland/deno and
   `gh rust lang rust` rust-lang/rust. Each way of splitting the words is in the list. An owner you index or set as
   your GitHub user comes first even when the repository is not in the index yet; otherwise a first word with `-`,

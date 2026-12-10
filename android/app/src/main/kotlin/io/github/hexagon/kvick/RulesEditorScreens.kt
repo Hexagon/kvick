@@ -10,14 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.hexagon.kvick.core.Actions
 import io.github.hexagon.kvick.core.Kvick
@@ -59,14 +59,15 @@ fun RulesPage(store: Store, draft: String?, back: () -> Unit) {
     val toList: () -> Unit = { sub = null; draftLeft = true; text = store.readRules() }
     val current = sub
     if (current != null) BackHandler(onBack = toList)
-    when {
+    // Tighter than the other settings pages: lists and forms with many rows.
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { when {
         current == Sub.ADVANCED -> AdvancedPage(store, draft.takeIf { !draftLeft }, toList)
         current == Sub.NEW_ALIAS -> AliasForm(store, text, null, toList)
         current?.startsWith(Sub.ALIAS) == true -> AliasForm(store, text, current.removePrefix(Sub.ALIAS), toList)
         current == Sub.NEW_RULE -> RuleForm(store, text, null, toList)
         current?.startsWith(Sub.RULE) == true -> RuleForm(store, text, current.removePrefix(Sub.RULE).toIntOrNull(), toList)
         else -> RulesList(store, text, { text = it }, { sub = it }, back)
-    }
+    } }
 }
 
 private object Sub {
@@ -87,37 +88,36 @@ private fun RulesList(store: Store, text: String, setText: (String) -> Unit, ope
         Button(onClick = { open(Sub.ADVANCED) }) { Text(stringResource(R.string.rules_advanced)) }
         return
     }
-    Text(stringResource(R.string.rules_text), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(R.string.rules_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     var query by rememberSaveable { mutableStateOf("") }
-    OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.rules_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    // A search field only once there is something to search.
+    if (file.alias.size + file.rule.size > SEARCH_FROM || query.isNotEmpty()) {
+        OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.rules_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    }
     val q = query.trim().lowercase()
     fun hit(vararg s: String?) = q.isEmpty() || s.any { it?.lowercase()?.contains(q) == true }
 
-    EditorSection(stringResource(R.string.rules_shortcuts), stringResource(R.string.rules_shortcuts_text))
+    EditorSection(stringResource(R.string.rules_shortcuts), stringResource(R.string.rules_add)) { open(Sub.NEW_ALIAS) }
     Column {
-        HorizontalDivider()
         val aliases = file.alias.entries.filter { hit(it.key, it.value) }
-        if (aliases.isEmpty()) Empty()
-        aliases.forEach { (name, value) ->
-            EntryRow(name, aliasLabel(store, value)) { open(Sub.ALIAS + name) }
-        }
+        if (aliases.isEmpty()) Empty(stringResource(if (q.isEmpty()) R.string.rules_shortcuts_none else R.string.rules_none))
+        aliases.forEach { (name, value) -> EntryRow(name, aliasLabel(store, value)) { open(Sub.ALIAS + name) } }
     }
-    OutlinedButton(onClick = { open(Sub.NEW_ALIAS) }) { Text("+ " + stringResource(R.string.rules_add_shortcut)) }
 
-    EditorSection(stringResource(R.string.rules_commands), stringResource(R.string.rules_commands_text))
+    EditorSection(stringResource(R.string.rules_commands), stringResource(R.string.rules_add)) { open(Sub.NEW_RULE) }
     Column {
-        HorizontalDivider()
         val rules = file.rule.withIndex().filter { (_, r) -> hit(r.trigger, r.pattern, r.args, r.open, r.description) }
-        if (rules.isEmpty()) Empty()
+        if (rules.isEmpty()) Empty(stringResource(if (q.isEmpty()) R.string.rules_commands_none else R.string.rules_none))
         rules.forEach { (i, r) -> EntryRow(ruleTitle(r), ruleSummary(r)) { open(Sub.RULE + i) } }
     }
-    OutlinedButton(onClick = { open(Sub.NEW_RULE) }) { Text("+ " + stringResource(R.string.rules_add_command)) }
 
     DefaultCommands(store, text, q, setText)
 
-    EditorSection(stringResource(R.string.rules_advanced), stringResource(R.string.rules_advanced_text))
-    OutlinedButton(onClick = { open(Sub.ADVANCED) }) { Text(stringResource(R.string.rules_advanced_title)) }
+    EditorSection(stringResource(R.string.rules_advanced_section))
+    Column { EntryRow(stringResource(R.string.rules_advanced_title), stringResource(R.string.rules_advanced_text)) { open(Sub.ADVANCED) } }
 }
+
+private const val SEARCH_FROM = 6
 
 /** The packs' commands, by trigger, that the user has not taken over: each can be copied to their own rules. */
 @Composable
@@ -129,38 +129,40 @@ private fun DefaultCommands(store: Store, text: String, q: String, setText: (Str
         .groupBy { it.second.trigger.lowercase() }
     var show by rememberSaveable { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    EditorSection(stringResource(R.string.rules_defaults), stringResource(R.string.rules_defaults_text))
+    val open = show || q.isNotEmpty()
+    EditorSection(
+        stringResource(R.string.rules_defaults),
+        if (q.isNotEmpty()) null else stringResource(if (show) R.string.rules_defaults_hide else R.string.rules_defaults_show, byTrigger.size),
+    ) { show = !show }
     val takenText = stringResource(R.string.rules_taken_over, "%s")
-    if (!show && q.isEmpty()) {
-        OutlinedButton(onClick = { show = true }) { Text(stringResource(R.string.rules_defaults_show, byTrigger.size)) }
-    } else {
-        Column {
-            HorizontalDivider()
-            byTrigger.filter { (t, rs) -> q.isEmpty() || t.contains(q) || rs.any { it.second.description?.lowercase()?.contains(q) == true } }
-                .forEach { (trigger, rs) ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("$trigger · ${rs.first().first}", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
-                            Text(
-                                rs.mapNotNull { it.second.description }.distinct().joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        TextButton(onClick = {
-                            val out = runCatching { RulesEditor.takeOver(text, packs, trigger) }
-                            message = out.fold({ store.saveRules(it) ?: takenText.format(trigger).also { _ -> setText(it) } }, { it.message })
-                        }) { Text(stringResource(R.string.rules_take_over)) }
+    message?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+    if (!open) return
+    Text(stringResource(R.string.rules_defaults_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column {
+        byTrigger.filter { (t, rs) -> q.isEmpty() || t.contains(q) || rs.any { it.second.description?.lowercase()?.contains(q) == true } }
+            .forEach { (trigger, rs) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("$trigger · ${rs.first().first}", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
+                        Text(
+                            rs.mapNotNull { it.second.description }.distinct().joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                        )
                     }
-                    HorizontalDivider()
+                    TextButton(onClick = {
+                        val out = runCatching { RulesEditor.takeOver(text, packs, trigger) }
+                        message = out.fold({ store.saveRules(it) ?: takenText.format(trigger).also { _ -> setText(it) } }, { it.message })
+                    }) { Text(stringResource(R.string.rules_take_over)) }
                 }
-        }
-        if (q.isEmpty()) TextButton(onClick = { show = false }) { Text(stringResource(R.string.rules_defaults_hide)) }
+                HorizontalDivider()
+            }
     }
-    message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
 }
 
 /** A shortcut: its name and what it opens, with installed apps to pick from as the value is typed. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AliasForm(store: Store, text: String, old: String?, back: () -> Unit) {
     val file = RulesEditor.read(text) ?: run { LaunchedEffect(Unit) { back() }; return }
@@ -179,7 +181,16 @@ private fun AliasForm(store: Store, text: String, old: String?, back: () -> Unit
     OutlinedTextField(
         value, { value = it; error = null },
         label = { Text(stringResource(R.string.rules_shortcut_value)) },
-        supportingText = { Text(aliasLabel(store, value).takeIf { value.startsWith(Shortcut.APP_SCHEME) } ?: stringResource(R.string.rules_shortcut_value_hint)) },
+        supportingText = {
+            val stored = RulesEditor.aliasValue(value)
+            Text(
+                when {
+                    value.startsWith(Shortcut.APP_SCHEME) -> aliasLabel(store, value)
+                    stored != value.trim() -> "→ $stored"
+                    else -> stringResource(R.string.rules_shortcut_value_hint)
+                },
+            )
+        },
         singleLine = true, modifier = Modifier.fillMaxWidth(),
     )
     val apps = remember(value, store.apps) {
@@ -187,12 +198,8 @@ private fun AliasForm(store: Store, text: String, old: String?, back: () -> Unit
         else store.apps.map { it to Shortcut.appScore(value, it.label) }.filter { it.second > 0 }.sortedByDescending { it.second }.take(5).map { it.first }
     }
     if (apps.isNotEmpty()) {
-        Text(stringResource(R.string.rules_shortcut_apps), style = MaterialTheme.typography.titleSmall)
-        Column {
-            apps.forEach { a ->
-                Text(a.label, Modifier.fillMaxWidth().clickable { value = Shortcut.APP_SCHEME + a.id }.padding(vertical = 10.dp))
-                HorizontalDivider()
-            }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            apps.forEach { a -> AssistChip(onClick = { value = Shortcut.APP_SCHEME + a.id }, label = { Text(a.label) }) }
         }
     }
     val problem = RulesEditor.aliasProblem(text, old, name, value, store.registry).takeIf { name.isNotBlank() }
@@ -213,7 +220,10 @@ private fun AliasForm(store: Store, text: String, old: String?, back: () -> Unit
     )
 }
 
-/** A command: trigger, the words after it, what it does, and commands to try it with, checked as they are typed. */
+/**
+ * A command: trigger, what it does, the words after the trigger, the link, and commands to try it with, checked as
+ * they are typed. A link pasted from a search becomes a template in one tap ([RulesEditor.Form.linkFromExample]).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RuleForm(store: Store, text: String, index: Int?, back: () -> Unit) {
@@ -225,40 +235,30 @@ private fun RuleForm(store: Store, text: String, index: Int?, back: () -> Unit) 
     val engineFor: (String) -> Kvick = { store.engineFor(it) }
     val check = remember(form, text) { RulesEditor.check(text, index, form, engineFor) }
     val trigger = form.trigger.trim().lowercase()
+    val mono = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace)
 
     PageHeader(if (index == null) stringResource(R.string.rules_command_new) else ruleTitle(form.toRule()), back)
     OutlinedTextField(
-        form.trigger, { form = form.copy(trigger = it.trim()) },
+        form.trigger, { form = form.withTrigger(it) },
         label = { Text(stringResource(R.string.rules_trigger)) },
         placeholder = { Text(stringResource(R.string.rules_trigger_hint)) },
-        supportingText = {
-            if (trigger.isNotEmpty() && store.registry.isReserved(trigger)) Text(stringResource(R.string.rules_trigger_default, trigger))
-        },
-        singleLine = true, modifier = Modifier.fillMaxWidth(),
+        supportingText = if (trigger.isNotEmpty() && store.registry.isReserved(trigger)) {
+            { Text(stringResource(R.string.rules_trigger_default, trigger)) }
+        } else null,
+        singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = mono,
     )
 
-    Text(stringResource(R.string.rules_does), style = MaterialTheme.typography.titleSmall)
-    Column {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         RulesEditor.kinds.forEach { k ->
-            Row(
-                Modifier.fillMaxWidth().selectable(form.kind == k, onClick = {
-                    val words = if (form.words == RulesEditor.defaultWords(form.kind) || form.words.isBlank()) RulesEditor.defaultWords(k) else form.words
-                    form = form.copy(kind = k, words = words)
-                }).padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(form.kind == k, onClick = null)
-                Text(kindLabel(k), modifier = Modifier.padding(start = 8.dp))
-            }
+            FilterChip(form.kind == k, onClick = { form = form.withKind(k) }, label = { Text(kindLabel(k)) })
         }
     }
 
     OutlinedTextField(
         form.words, { form = form.copy(words = it) },
         label = { Text(stringResource(R.string.rules_words)) },
-        supportingText = { Text(stringResource(R.string.rules_words_hint)) },
-        singleLine = true, modifier = Modifier.fillMaxWidth(),
-        textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+        supportingText = { Text(stringResource(wordsHint(form.kind))) },
+        singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = mono,
     )
     form.resolve?.let { r ->
         Text(stringResource(R.string.rules_resolve, form.placeholders.firstOrNull().orEmpty(), r), style = MaterialTheme.typography.bodySmall)
@@ -268,12 +268,20 @@ private fun RuleForm(store: Store, text: String, index: Int?, back: () -> Unit) 
         OutlinedTextField(
             link, { link = it; form = form.copy(open = it.text) },
             label = { Text(stringResource(R.string.rules_link)) },
+            placeholder = { Text("https://…") },
             supportingText = { Text(stringResource(R.string.rules_link_hint)) },
             modifier = Modifier.fillMaxWidth(),
             textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
         )
-        if (form.placeholders.isNotEmpty()) {
+        val fromExample = form.linkFromExample()
+        if (form.placeholders.isNotEmpty() || fromExample != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                fromExample?.let { sug ->
+                    AssistChip(onClick = {
+                        link = TextFieldValue(sug.link, TextRange(sug.link.length))
+                        form = form.copy(open = sug.link)
+                    }, label = { Text(stringResource(R.string.rules_link_from_example, sug.placeholder, sug.words)) })
+                }
                 form.placeholders.forEach { p ->
                     AssistChip(onClick = {
                         val insert = "{$p}"
@@ -287,26 +295,17 @@ private fun RuleForm(store: Store, text: String, index: Int?, back: () -> Unit) 
         }
     }
 
-    OutlinedTextField(
-        form.description, { form = form.copy(description = it) },
-        label = { Text(stringResource(R.string.rules_description)) },
-        singleLine = true, modifier = Modifier.fillMaxWidth(),
-    )
-
-    Text(stringResource(R.string.rules_tests), style = MaterialTheme.typography.titleSmall)
-    Text(stringResource(R.string.rules_tests_text), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(R.string.rules_tests), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
     form.tests.forEachIndexed { i, t ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 t, { v -> form = form.copy(tests = form.tests.toMutableList().also { it[i] = v }) },
-                label = { Text(stringResource(R.string.rules_test)) },
                 placeholder = { Text(if (trigger.isEmpty()) "so kotlin" else "$trigger …") },
                 supportingText = {
                     val c = check.results.firstOrNull { it.first == t.trim() }?.second
-                    Text(c?.let { it.title + " · " + it.subtitle } ?: stringResource(R.string.rules_test_none))
+                    Text(c?.let { "→ " + it.title + " · " + it.subtitle } ?: stringResource(R.string.rules_test_none), maxLines = 2)
                 },
-                singleLine = true, modifier = Modifier.weight(1f),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+                singleLine = true, modifier = Modifier.weight(1f), textStyle = mono,
             )
             if (form.tests.size > 1) {
                 TextButton(onClick = { form = form.copy(tests = form.tests.filterIndexed { j, _ -> j != i }) }) { Text("✕") }
@@ -317,10 +316,17 @@ private fun RuleForm(store: Store, text: String, index: Int?, back: () -> Unit) 
         Text("+ " + stringResource(R.string.rules_test_add))
     }
 
-    val problems = listOfNotNull(error) + check.problems
+    OutlinedTextField(
+        form.description, { form = form.copy(description = it) },
+        label = { Text(stringResource(R.string.rules_description)) },
+        singleLine = true, modifier = Modifier.fillMaxWidth(),
+    )
+
+    // What is wrong shows once the form is changed, not on an empty new form.
+    val problems = listOfNotNull(error) + check.problems.takeIf { form != start }.orEmpty()
     problems.forEach { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     FormButtons(
-        canSave = check.ok,
+        canSave = check.ok && form != start,
         onSave = {
             error = check.text?.let { store.saveRules(it) }
             if (error == null) back()
@@ -361,24 +367,28 @@ private fun AdvancedPage(store: Store, draft: String?, back: () -> Unit) {
     )
 }
 
+/** Save, Cancel, and Delete, which asks once more before it deletes. */
 @Composable
 private fun FormButtons(canSave: Boolean, onSave: () -> Unit, onDelete: (() -> Unit)?, onCancel: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Button(onClick = onSave, enabled = canSave) { Text(stringResource(R.string.rules_save)) }
         OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.rules_cancel)) }
         if (onDelete != null) {
-            TextButton(onClick = onDelete) { Text(stringResource(R.string.rules_delete), color = MaterialTheme.colorScheme.error) }
+            TextButton(onClick = { if (confirm) onDelete() else confirm = true }) {
+                Text(stringResource(if (confirm) R.string.rules_delete_confirm else R.string.rules_delete), color = MaterialTheme.colorScheme.error)
+            }
         }
     }
 }
 
 @Composable
 private fun EntryRow(title: String, summary: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace), maxLines = 1)
             if (summary.isNotBlank()) {
-                Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -386,21 +396,29 @@ private fun EntryRow(title: String, summary: String, onClick: () -> Unit) {
     HorizontalDivider()
 }
 
+/** A section's title, with an action at the end of the row (Add, Show) when there is one. */
 @Composable
-private fun EditorSection(title: String, text: String) {
-    Column(Modifier.padding(top = 8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun EditorSection(title: String, action: String? = null, onAction: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        if (action != null) TextButton(onClick = onAction) { Text(action) }
     }
 }
 
 @Composable
-private fun Empty() = Text(
-    stringResource(R.string.rules_none),
-    Modifier.padding(vertical = 10.dp),
+private fun Empty(text: String) = Text(
+    text,
+    Modifier.padding(vertical = 8.dp),
     style = MaterialTheme.typography.bodySmall,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
 )
+
+private fun wordsHint(kind: String) = when (kind) {
+    Actions.TIMER -> R.string.rules_words_hint_timer
+    Actions.ALARM -> R.string.rules_words_hint_alarm
+    Actions.SETTINGS -> R.string.rules_words_hint_settings
+    else -> R.string.rules_words_hint
+}
 
 @Composable
 private fun kindLabel(kind: String) = stringResource(

@@ -11,14 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,6 +32,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.hexagon.kvick.core.Actions
 import io.github.hexagon.kvick.core.Pattern
@@ -63,14 +63,15 @@ fun RulesPage(app: App) {
     var text by remember(draft) { mutableStateOf(app.store.readRules()) }
     val toList: () -> Unit = { sub = null; app.rulesDraft = null; text = app.store.readRules() }
     val current = sub
-    when {
+    // Tighter than the other settings pages: lists and forms with many rows.
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { when {
         current == Sub.ADVANCED -> AdvancedPage(app, toList)
         current == Sub.NEW_ALIAS -> AliasForm(app, text, null, toList)
         current?.startsWith(Sub.ALIAS) == true -> AliasForm(app, text, current.removePrefix(Sub.ALIAS), toList)
         current == Sub.NEW_RULE -> RuleForm(app, text, null, toList)
         current?.startsWith(Sub.RULE) == true -> RuleForm(app, text, current.removePrefix(Sub.RULE).toIntOrNull(), toList)
         else -> RulesList(app, text, { text = it }) { sub = it }
-    }
+    } }
 }
 
 @Composable
@@ -83,35 +84,36 @@ private fun RulesList(app: App, text: String, setText: (String) -> Unit, open: (
         Button(onClick = { open(Sub.ADVANCED) }) { Text("Advanced: rules.toml") }
         return
     }
-    Hint("Your own shortcuts and commands. A trigger you define here replaces the default one on this computer. Click one to change it.")
+    Hint("Shortcuts open a link or an app with one word. Commands read the words after a trigger. Yours replace the defaults on this computer.")
     var query by remember { mutableStateOf("") }
-    OutlinedTextField(query, { query = it }, label = { Text("Search your rules") }, singleLine = true, modifier = Modifier.width(420.dp))
+    // A search field only once there is something to search.
+    if (file.alias.size + file.rule.size > SEARCH_FROM || query.isNotEmpty()) {
+        OutlinedTextField(query, { query = it }, label = { Text("Search your rules") }, singleLine = true, modifier = Modifier.width(420.dp))
+    }
     val q = query.trim().lowercase()
     fun hit(vararg s: String?) = q.isEmpty() || s.any { it?.lowercase()?.contains(q) == true }
 
-    EditorSection("Shortcuts", "One word that opens a link or an app.")
+    EditorSection("Shortcuts", "+ Add") { open(Sub.NEW_ALIAS) }
     Column {
-        HorizontalDivider()
         val aliases = file.alias.entries.filter { hit(it.key, it.value) }
-        if (aliases.isEmpty()) Empty()
+        if (aliases.isEmpty()) Empty(if (q.isEmpty()) "None yet. A shortcut is one word, like hn for news.ycombinator.com." else "None.")
         aliases.forEach { (name, value) -> EntryRow(name, aliasLabel(app, value)) { open(Sub.ALIAS + name) } }
     }
-    OutlinedButton(onClick = { open(Sub.NEW_ALIAS) }) { Text("+ Add a shortcut") }
 
-    EditorSection("Commands", "A trigger and the words after it, and what they do.")
+    EditorSection("Commands", "+ Add") { open(Sub.NEW_RULE) }
     Column {
-        HorizontalDivider()
         val rules = file.rule.withIndex().filter { (_, r) -> hit(r.trigger, r.pattern, r.args, r.open, r.description) }
-        if (rules.isEmpty()) Empty()
+        if (rules.isEmpty()) Empty(if (q.isEmpty()) "None yet. A command is a trigger and words, like so kotlin to search Stack Overflow." else "None.")
         rules.forEach { (i, r) -> EntryRow(ruleTitle(r), ruleSummary(r)) { open(Sub.RULE + i) } }
     }
-    OutlinedButton(onClick = { open(Sub.NEW_RULE) }) { Text("+ Add a command") }
 
     DefaultCommands(app, text, q, setText)
 
-    EditorSection("Advanced", "rules.toml itself, for what the forms do not cover and for syncing. The forms keep your comments and order.")
-    OutlinedButton(onClick = { open(Sub.ADVANCED) }) { Text("rules.toml") }
+    EditorSection("Advanced")
+    Column { EntryRow("rules.toml", "For what the forms do not cover, and for syncing. The forms keep its comments and order.") { open(Sub.ADVANCED) } }
 }
+
+private const val SEARCH_FROM = 6
 
 @Composable
 private fun DefaultCommands(app: App, text: String, q: String, setText: (String) -> Unit) {
@@ -123,34 +125,34 @@ private fun DefaultCommands(app: App, text: String, q: String, setText: (String)
         .groupBy { it.second.trigger.lowercase() }
     var show by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    EditorSection("Default commands", "From the rule packs. Take one over to change it: your copy replaces the default on this computer.")
-    if (!show && q.isEmpty()) {
-        OutlinedButton(onClick = { show = true }) { Text("Show default commands (${byTrigger.size})") }
-    } else {
-        Column {
-            HorizontalDivider()
-            byTrigger.filter { (t, rs) -> q.isEmpty() || t.contains(q) || rs.any { it.second.description?.lowercase()?.contains(q) == true } }
-                .forEach { (trigger, rs) ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("$trigger · ${rs.first().first}", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
-                            Hint(rs.mapNotNull { it.second.description }.distinct().joinToString(" · "))
-                        }
-                        TextButton(onClick = {
-                            message = runCatching { RulesEditor.takeOver(text, packs, trigger) }.fold(
-                                { out -> store.saveRules(out) ?: "Copied “$trigger” to your commands.".also { setText(out) } },
-                                { it.message },
-                            )
-                        }) { Text("Take over") }
-                    }
-                    HorizontalDivider()
-                }
-        }
-        if (q.isEmpty()) TextButton(onClick = { show = false }) { Text("Hide default commands") }
-    }
+    EditorSection("Default commands", if (q.isNotEmpty()) null else if (show) "Hide" else "Show (${byTrigger.size})") { show = !show }
     message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+    if (!show && q.isEmpty()) return
+    Hint("From the rule packs. Take one over to change it: your copy replaces the default on this computer.")
+    Column {
+        byTrigger.filter { (t, rs) -> q.isEmpty() || t.contains(q) || rs.any { it.second.description?.lowercase()?.contains(q) == true } }
+            .forEach { (trigger, rs) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("$trigger · ${rs.first().first}", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
+                        Text(
+                            rs.mapNotNull { it.second.description }.distinct().joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2,
+                        )
+                    }
+                    TextButton(onClick = {
+                        message = runCatching { RulesEditor.takeOver(text, packs, trigger) }.fold(
+                            { out -> store.saveRules(out) ?: "Copied “$trigger” to your commands.".also { setText(out) } },
+                            { it.message },
+                        )
+                    }) { Text("Take over") }
+                }
+                HorizontalDivider()
+            }
+    }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AliasForm(app: App, text: String, old: String?, back: () -> Unit) {
     val store = app.store
@@ -170,7 +172,16 @@ private fun AliasForm(app: App, text: String, old: String?, back: () -> Unit) {
     OutlinedTextField(
         value, { value = it; error = null },
         label = { Text("Opens") },
-        supportingText = { Text(if (value.startsWith(Shortcut.APP_SCHEME)) aliasLabel(app, value) else "A link, or the name of an app to pick it.") },
+        supportingText = {
+            val stored = RulesEditor.aliasValue(value)
+            Text(
+                when {
+                    value.startsWith(Shortcut.APP_SCHEME) -> aliasLabel(app, value)
+                    stored != value.trim() -> "→ $stored"
+                    else -> "A link, or part of an app’s name to pick the app."
+                },
+            )
+        },
         singleLine = true, modifier = Modifier.width(560.dp),
     )
     val apps = remember(value, store.apps) {
@@ -178,12 +189,8 @@ private fun AliasForm(app: App, text: String, old: String?, back: () -> Unit) {
         else store.apps.map { it to Shortcut.appScore(value, it.label) }.filter { it.second > 0 }.sortedByDescending { it.second }.take(5).map { it.first }
     }
     if (apps.isNotEmpty()) {
-        Section("Apps")
-        Column(Modifier.width(560.dp)) {
-            apps.forEach { a ->
-                Text(a.label, Modifier.fillMaxWidth().clickable { value = Shortcut.APP_SCHEME + a.id }.padding(vertical = 8.dp))
-                HorizontalDivider()
-            }
+        FlowRow(Modifier.width(560.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            apps.forEach { a -> AssistChip(onClick = { value = Shortcut.APP_SCHEME + a.id }, label = { Text(a.label) }) }
         }
     }
     val problem = RulesEditor.aliasProblem(text, old, name, value, store.registry).takeIf { name.isNotBlank() }
@@ -204,6 +211,10 @@ private fun AliasForm(app: App, text: String, old: String?, back: () -> Unit) {
     )
 }
 
+/**
+ * A command: trigger, what it does, the words after the trigger, the link, and commands to try it with, checked as
+ * they are typed. A link pasted from a search becomes a template in one click ([RulesEditor.Form.linkFromExample]).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RuleForm(app: App, text: String, index: Int?, back: () -> Unit) {
@@ -215,38 +226,28 @@ private fun RuleForm(app: App, text: String, index: Int?, back: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     val check = remember(form, text) { RulesEditor.check(text, index, form) { store.engineFor(it) } }
     val trigger = form.trigger.trim().lowercase()
+    val mono = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace)
 
     BackLink("‹ Your rules", back)
     Heading(if (index == null) "New command" else ruleTitle(form.toRule()))
     OutlinedTextField(
-        form.trigger, { form = form.copy(trigger = it.trim()) },
+        form.trigger, { form = form.withTrigger(it) },
         label = { Text("Trigger") }, placeholder = { Text("The first word: so") },
-        supportingText = { if (trigger.isNotEmpty() && store.registry.isReserved(trigger)) Text("Replaces the default trigger “$trigger” on this computer.") },
-        singleLine = true, modifier = Modifier.width(420.dp),
+        supportingText = if (trigger.isNotEmpty() && store.registry.isReserved(trigger)) {
+            { Text("Replaces the default trigger “$trigger” on this computer.") }
+        } else null,
+        singleLine = true, modifier = Modifier.width(420.dp), textStyle = mono,
     )
 
-    Section("Does")
-    Column {
-        RulesEditor.kinds.forEach { k ->
-            Row(
-                Modifier.selectable(form.kind == k, onClick = {
-                    val words = if (form.words == RulesEditor.defaultWords(form.kind) || form.words.isBlank()) RulesEditor.defaultWords(k) else form.words
-                    form = form.copy(kind = k, words = words)
-                }).padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(form.kind == k, onClick = null)
-                Text(kindLabel(k), modifier = Modifier.padding(start = 8.dp))
-            }
-        }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        RulesEditor.kinds.forEach { k -> FilterChip(form.kind == k, onClick = { form = form.withKind(k) }, label = { Text(kindLabel(k)) }) }
     }
 
     OutlinedTextField(
         form.words, { form = form.copy(words = it) },
         label = { Text("Words after the trigger") },
-        supportingText = { Text("{q} is one word, {q...} the rest, {n:int} a number. Other text must be typed as is.") },
-        singleLine = true, modifier = Modifier.width(560.dp),
-        textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+        supportingText = { Text(wordsHint(form.kind)) },
+        singleLine = true, modifier = Modifier.width(560.dp), textStyle = mono,
     )
     form.resolve?.let { r -> Hint("Finds ${form.placeholders.firstOrNull().orEmpty()} with the $r resolver (only in rules.toml).") }
 
@@ -254,12 +255,20 @@ private fun RuleForm(app: App, text: String, index: Int?, back: () -> Unit) {
         OutlinedTextField(
             link, { link = it; form = form.copy(open = it.text) },
             label = { Text("Link") },
-            supportingText = { Text("Click a word to put it in the link. {q|join:+} joins the words with +.") },
+            placeholder = { Text("https://…") },
+            supportingText = { Text("Search on the site and paste the link, and write the same search under Try it: one click puts {q} in its place.") },
             modifier = Modifier.fillMaxWidth(),
             textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
         )
-        if (form.placeholders.isNotEmpty()) {
+        val fromExample = form.linkFromExample()
+        if (form.placeholders.isNotEmpty() || fromExample != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                fromExample?.let { sug ->
+                    AssistChip(onClick = {
+                        link = TextFieldValue(sug.link, TextRange(sug.link.length))
+                        form = form.copy(open = sug.link)
+                    }, label = { Text("${sug.placeholder} for “${sug.words}”") })
+                }
                 form.placeholders.forEach { p ->
                     AssistChip(onClick = {
                         val insert = "{$p}"
@@ -273,35 +282,33 @@ private fun RuleForm(app: App, text: String, index: Int?, back: () -> Unit) {
         }
     }
 
-    OutlinedTextField(
-        form.description, { form = form.copy(description = it) },
-        label = { Text("Description (optional)") },
-        singleLine = true, modifier = Modifier.width(560.dp),
-    )
-
     Section("Try it")
-    Hint("Commands that use the rule. They are saved as its examples.")
     form.tests.forEachIndexed { i, t ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 t, { v -> form = form.copy(tests = form.tests.toMutableList().also { it[i] = v }) },
-                label = { Text("Command") },
                 placeholder = { Text(if (trigger.isEmpty()) "so kotlin" else "$trigger …") },
                 supportingText = {
                     val c = check.results.firstOrNull { it.first == t.trim() }?.second
-                    Text(c?.let { it.title + " · " + it.subtitle } ?: "Nothing yet")
+                    Text(c?.let { "→ " + it.title + " · " + it.subtitle } ?: "Write a command that uses the rule. It is saved as an example.", maxLines = 2)
                 },
-                singleLine = true, modifier = Modifier.width(560.dp),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+                singleLine = true, modifier = Modifier.width(560.dp), textStyle = mono,
             )
             if (form.tests.size > 1) TextButton(onClick = { form = form.copy(tests = form.tests.filterIndexed { j, _ -> j != i }) }) { Text("✕") }
         }
     }
     TextButton(onClick = { form = form.copy(tests = form.tests + (if (trigger.isEmpty()) "" else "$trigger ")) }) { Text("+ Add a command to try") }
 
-    (listOfNotNull(error) + check.problems).forEach { Text(it, color = MaterialTheme.colorScheme.error) }
+    OutlinedTextField(
+        form.description, { form = form.copy(description = it) },
+        label = { Text("Description (optional)") },
+        singleLine = true, modifier = Modifier.width(560.dp),
+    )
+
+    // What is wrong shows once the form is changed, not on an empty new form.
+    (listOfNotNull(error) + check.problems.takeIf { form != start }.orEmpty()).forEach { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     FormButtons(
-        canSave = check.ok,
+        canSave = check.ok && form != start,
         onSave = {
             error = check.text?.let { store.saveRules(it) }
             if (error == null) back()
@@ -347,12 +354,18 @@ private fun AdvancedPage(app: App, back: () -> Unit) {
     )
 }
 
+/** Save, Cancel, and Delete, which asks once more before it deletes. */
 @Composable
 private fun FormButtons(canSave: Boolean, onSave: () -> Unit, onDelete: (() -> Unit)?, onCancel: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Button(onClick = onSave, enabled = canSave) { Text("Save") }
         OutlinedButton(onClick = onCancel) { Text("Cancel") }
-        if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+        if (onDelete != null) {
+            TextButton(onClick = { if (confirm) onDelete() else confirm = true }) {
+                Text(if (confirm) "Click again to delete" else "Delete", color = MaterialTheme.colorScheme.error)
+            }
+        }
     }
 }
 
@@ -362,32 +375,42 @@ private fun BackLink(text: String, onClick: () -> Unit) =
 
 @Composable
 private fun EntryRow(title: String, summary: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
-            if (summary.isNotBlank()) Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace), maxLines = 1)
+            if (summary.isNotBlank()) {
+                Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     HorizontalDivider()
 }
 
+/** A section's title, with an action at the end of the row (Add, Show) when there is one. */
 @Composable
-private fun EditorSection(title: String, text: String) {
-    Column(Modifier.padding(top = 10.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Hint(text)
+private fun EditorSection(title: String, action: String? = null, onAction: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        if (action != null) TextButton(onClick = onAction) { Text(action) }
     }
 }
 
 @Composable
-private fun Empty() = Text("None yet.", Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Empty(text: String) = Text(text, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+private fun wordsHint(kind: String) = when (kind) {
+    Actions.TIMER -> "{duration} reads 10m, 1h30 or 90s."
+    Actions.ALARM -> "{time} reads 7, 7:30 or 7pm; {label...} is the rest, as the alarm notice's label."
+    Actions.SETTINGS -> "{page...} finds a Windows settings page by name."
+    else -> "{q} is one word, {q...} the rest, {n:int} a number. Other text is typed as is."
+}
 
 private fun kindLabel(kind: String) = when (kind) {
-    Actions.TIMER -> "Starts a timer ({duration})"
-    Actions.ALARM -> "Shows an alarm notice ({time}, the rest is its label)"
-    Actions.SETTINGS -> "Opens a settings page ({page...})"
-    else -> "Opens a link"
+    Actions.TIMER -> "Timer"
+    Actions.ALARM -> "Alarm"
+    Actions.SETTINGS -> "Settings page"
+    else -> "Link"
 }
 
 private fun aliasLabel(app: App, value: String): String =

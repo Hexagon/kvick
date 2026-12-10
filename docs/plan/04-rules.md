@@ -127,14 +127,20 @@ mellanslag: `gh cross-org image` ger `cross-org/image`, precis som `gh cross-org
 Egna regler redigeras i formulär, utan att man behöver kunna syntaxen. Logiken finns i `core/RulesEditor.kt`, så
 Android och Windows har samma editor; bara formulären är plattformsspecifika.
 
-- **Listor:** genvägar (`[alias]`) och kommandon (`[[rule]]`), var för sig, med sökning. Ett tryck öppnar posten i
-  ett formulär där den kan ändras eller tas bort. *Standardkommandon* listar paketens triggers som användaren inte
+- **Listor:** genvägar (`[alias]`) och kommandon (`[[rule]]`), var för sig, med *+ Lägg till* på rubrikraden. Sökfältet
+  visas först när det finns fler än sex poster. Ett tryck öppnar posten i ett formulär där den kan ändras eller tas
+  bort (Ta bort frågar en gång till). *Standardkommandon* listar paketens triggers som användaren inte
   har tagit över; *Ta över* kopierar alla paketets regler för triggern till `rules.toml`.
-- **Formulär för genvägar:** namn och vad den öppnar (länk eller `app:`). Installerade appar föreslås medan man
-  skriver. Samma kontroller som `add … as …` (`Shortcut.problem`).
-- **Formulär för kommandon:** trigger, orden efter triggern (mönstret), vad som händer (öppna länk, timer, alarm,
-  inställningar), länken och beskrivning. Platshållarna i mönstret visas och stoppas in i länken med ett tryck. Är
-  orden oförändrade behålls `args`; `resolve` behålls men visas bara.
+- **Formulär för genvägar:** namn och vad den öppnar (länk eller `app:`). Installerade appar föreslås som chips medan
+  man skriver. En länk utan schema (`news.ycombinator.com`) sparas med `https://` (`RulesEditor.aliasValue`). Samma kontroller som `add … as …` (`Shortcut.problem`).
+- **Formulär för kommandon:** trigger, vad som händer (chips: länk, timer, alarm, inställningar), orden efter
+  triggern (mönstret, med en hjälptext för den valda sorten), länken och beskrivning. Platshållarna i mönstret visas
+  och stoppas in i länken med ett tryck. Är orden oförändrade behålls `args`; `resolve` behålls men visas bara.
+- **Länk från ett exempel:** klistrar man in länken efter en sökning på sajten
+  (`https://stackoverflow.com/search?q=kotlin+flow`) och skriver samma sökning som testrad (`so kotlin flow`),
+  föreslår formuläret `{q|join:+}` i stället för orden, med rätt skiljetecken (`+`, `%20`, `-`, `_`). En platshållare
+  i taget, den längsta först (`Form.linkFromExample`).
+- Byts triggern följer testraderna med (`so kotlin` → `st kotlin`), och fel visas först när formuläret har ändrats.
 - **Testrad:** kommandon att prova regeln med. Varje rad visar direkt vad motorn ger med den ändrade filen. Spara
   går bara när regeln är giltig och varje testrad matchas av en regel. Testraderna sparas som regelns `examples`,
   med det de ger.

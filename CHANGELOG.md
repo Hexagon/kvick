@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.14
 
 - The rule editor is quicker to use and more compact. Paste the link of a search and write the same search to try:
   one tap turns the words in the link into `{q}`, with the right `+` or `%20` between them. What a command does is a

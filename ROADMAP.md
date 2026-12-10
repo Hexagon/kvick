@@ -32,7 +32,7 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [x] Sök bland installerade appar, genvägar med `add <app> as <namn>`
 - [ ] Mellanslag i stället för `/` där en resolver har delar: `gh cross-org image` → `cross-org/image`
   ([04-rules](docs/plan/04-rules.md))
-- [ ] Förslag från historiken ord för ord, även triggern: `g h c` → `gh hexagon croner`, bäst matchning och sedan
+- [x] Förslag från historiken ord för ord, även triggern: `g h c` → `gh hexagon croner`, bäst matchning och sedan
   mest använt först ([03-architecture](docs/plan/03-architecture.md))
 - [ ] Slumpad platshållare i inmatningsrutan, ur historik, alias och paketens exempel
 - [ ] Widgeten visar ett utgråat förslag i stället för "Kvick"

@@ -43,7 +43,8 @@ data class Usage(val entries: Map<String, Entry> = emptyMap()) {
     /**
      * How well [input] matches what was typed for this key before: 1 for the same input; 0.8 when it is the same
      * first word and each later word starts the matching earlier word (`gh h c` after `gh hexagon croner`); 0.6 when
-     * it is the start of an earlier input; 0.5 when it abbreviates the first words of a longer one.
+     * it is the start of an earlier input; 0.5 when it abbreviates the first words of a longer one; 0.4 and 0.3 when
+     * the first word, the trigger, is abbreviated too (`g h c`). Equal matches are then ordered by frecency.
      */
     fun inputMatch(key: String, input: String): Double {
         val norm = normalize(input)
@@ -62,11 +63,15 @@ data class Usage(val entries: Map<String, Entry> = emptyMap()) {
             if (input == earlier) return 1.0
             val a = input.split(' ')
             val b = earlier.split(' ')
-            val abbreviates = a.size <= b.size && a[0] == b[0] && a.indices.drop(1).all { b[it].startsWith(a[it]) }
+            // Word by word, each typed word the start of the earlier one; the first word too (`g h c`).
+            val words = a.size <= b.size && a.indices.all { b[it].startsWith(a[it]) }
+            val sameTrigger = a[0] == b[0]
             return when {
-                abbreviates && a.size == b.size -> 0.8
+                words && sameTrigger && a.size == b.size -> 0.8
                 earlier.startsWith(input) -> 0.6
-                abbreviates -> 0.5
+                words && sameTrigger -> 0.5
+                words && a.size == b.size -> 0.4
+                words -> 0.3
                 else -> 0.0
             }
         }

@@ -143,6 +143,26 @@ class KvickTest {
         assertTrue(Fuzzy.score(listOf("cr", "p"), "croner-py") > Fuzzy.score(listOf("cr"), "croner-py") - 0.5)
         assertEquals(0.0, Fuzzy.score(listOf("py", "croner"), "croner-py"))
     }
+
+    @Test fun ownerAbbreviatedFirst() {
+        val idx = index + listOf(Repo("hexagon", "spotweb"), Repo("hexagon", "sessions"), Repo("hexagon", "seeker"))
+        val hs = engine(idx).suggest("gh h s", 0).map { (it.target as? Target.Open)?.uri }
+        assertTrue(hs.indexOf("https://github.com/hexagon/h-s") > 2 || "https://github.com/hexagon/h-s" !in hs, "the guess is below the index: $hs")
+        assertTrue("https://github.com/h/s" !in hs, "h is the owner: $hs")
+        assertEquals("https://github.com/hexagon/spotweb", engine(idx).topUri("gh h sp"))
+        // Without an index: the first word as the user's own owner.
+        assertEquals("https://github.com/hexagon/spotweb", engine(emptyList()).topUri("gh h spotweb"))
+    }
+
+    @Test fun usedMatchComesFirst() {
+        val many = (1..8).map { Repo("hexagon", "s$it") } + Repo("hexagon", "spotweb")
+        var e = engine(many)
+        assertTrue(e.suggest("gh h s", 0).none { (it.target as? Target.Open)?.uri == "https://github.com/hexagon/spotweb" }, "cut before use")
+        val spot = e.suggest("gh spotweb", 0).first()
+        e = e.record("gh spotweb", spot, 0)
+        assertEquals("https://github.com/hexagon/spotweb", e.topUri("gh h s", 1000))
+        assertEquals("https://github.com/hexagon/spotweb", e.topUri("gh s", 1000))
+    }
 }
 
 class PackSettingTest {

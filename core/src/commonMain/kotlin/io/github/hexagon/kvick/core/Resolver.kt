@@ -35,13 +35,17 @@ class GithubRepoResolver(private val index: () -> List<Repo>) : Resolver {
                 out += Resolved(repo.fullName, s + ownerBonus, repo.fullName)
             }
         }
+        // `gh h spotweb`: a first word that abbreviates the owner is the owner, not part of the name.
+        val ownerWord = owner != null && words.size >= 2 && owner.lowercase().startsWith(words[0].lowercase())
         if (owner != null && out.none { it.value.equals("$owner/$joined", ignoreCase = true) }) {
-            // A guess: lower than a real match in the index, so `cr` prefers `croner` over `hexagon/cr`.
-            out += Resolved("$owner/$joined", 0.5)
+            // A guess: lower than a real match in the index, so `cr` prefers `croner` over `hexagon/cr`; lower still
+            // when the first word is the owner's (`h s` is hexagon/s…, hardly hexagon/h-s).
+            out += Resolved("$owner/$joined", if (ownerWord) 0.3 else 0.5)
         }
         if (words.size >= 2) {
-            // `gh denoland deno`: the first word as the owner.
-            val guess = "${words[0]}/${words.drop(1).joinToString("-")}"
+            // `gh denoland deno`: the first word as the owner (`h` as the user's own).
+            val first = if (ownerWord) owner!! else words[0]
+            val guess = "$first/${words.drop(1).joinToString("-")}"
             if (out.none { it.value.equals(guess, ignoreCase = true) }) out += Resolved(guess, 0.45)
         }
         return out.sortedByDescending { it.score }
@@ -49,7 +53,7 @@ class GithubRepoResolver(private val index: () -> List<Repo>) : Resolver {
 }
 
 object Fuzzy {
-    private val SPLIT = Regex("[-_.\\s]+")
+    private val SPLIT = Regex("[-_./\\s]+")
 
     /**
      * How well [words] match [name], from 0 (no match) to 1 (exact). Each word must be a prefix of a part of the

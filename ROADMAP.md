@@ -25,7 +25,8 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [x] Timer, karta
 - [x] Alarm (`a 7:30`)
 - [x] Ring, sms till nummer (`call`, `sms`, regler med `{n:phone}`). Kontakter kräver `READ_CONTACTS`: fråga först.
-- [ ] Inline-svar: kalkylator, enhetsomvandling
+- [x] Inline-svar: kalkylator, enhetsomvandling (Enter kopierar svaret)
+- [ ] Valutor i listan (kräver nätverk för kurserna: fråga först)
 - [x] Widget (sökfält på hemskärmen), `PROCESS_TEXT`, dela till Kvick
 - [ ] Träffar i telefonens sökning (Samsung Finder) via globala sökförslag: byggt, testas på Galaxy S26
 - [x] Sök bland installerade appar, genvägar med `add <app> as <namn>`

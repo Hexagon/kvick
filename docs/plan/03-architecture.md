@@ -27,7 +27,9 @@ bara när inget i steg 1–3 gav en säker träff.
    leder till en entydig träff.
 
 **Repo-index.** Hämta en gång om dagen `GET /users/{owner}/repos` för de
-ägare användaren har lagt in (hexagon, och sedan organisationer man följer).
+ägare användaren har lagt in (hexagon, och sedan organisationer man följer). Utan inlagda ägare indexeras
+`github_owner`. Ett första ord som börjar ägarens namn är ägaren (`gh h s` → `hexagon/s…`, inte `hexagon/h-s`),
+och bland lika bra träffar kommer de mest använda först (frecency räknas in innan listan kortas).
 Indexet sparas i Room. Ingen token behövs för publika repon, men en valfri PAT
 ger högre gräns för antalet anrop och tillgång till privata repon.
 

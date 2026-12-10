@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.1.0-beta.11
+
+- Answers right in the list: `23*1.25`, `= 2^10`, `15% of 80`, `200 + 10%`, `sqrt(2)`, and units: `72f c`,
+  `5 km to mi`, `100 kmh mph`, `1 fl oz ml`. A number with a unit alone (`38 c`, `3 cups`) shows its usual
+  counterpart. Enter copies the answer. Computed on the device; no currencies, since rates need the network.
+- `gh h s` finds hexagon/spotweb: a first word that starts your GitHub user is taken as the owner, and the guesses
+  `hexagon/h-s` and `h/s` no longer come before the repositories in the index.
+- The repositories you use most come first among those that match, and are no longer cut from the list when many
+  match as well (`gh s` with a dozen repositories starting with s).
+- Without "Owners to index", the index holds your own GitHub user's public repositories.
 - Android, the phone's search (Samsung Finder): no "Search the web" row and no apps by name there (Finder has its own), and a quicker first answer.
 
 ## 0.1.0-beta.10

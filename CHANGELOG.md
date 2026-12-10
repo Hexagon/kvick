@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.13
 
+- Abbreviate the command too: `g h c` finds what you ran as `gh hexagon croner` and `gh honeywell core`, each word
+  the start of the one you typed then. The closest match comes first, then the one you use most; `g h cr` shows
+  only croner. Only your own history is matched this way.
 - A rule editor in the settings. *Your rules* lists your shortcuts and commands, with search; tap one to change or
   delete it in a form, or add a new one. A command's form has its trigger, the words after it, what it does (a link,
   a timer, an alarm or a settings page) and commands to try it with, each showing its result as you type; *Save*

@@ -50,9 +50,9 @@ F-Droid-granskning) pågår parallellt.
   avstängt i bygget).
 - Fastlane-metadata (`android/fastlane/metadata/android/en-US/` och `sv-SE/`) används både av IzzyOnDroid och
   F-Droid. Titel, beskrivningar, changelogs, ikon (`images/icon.png`) och feature graphic
-  (`images/featureGraphic.png`, ritas om med `node android/fastlane/art/shot.js`) och tre
-  skärmdumpar från en Galaxy S26 (`images/phoneScreenshots/`: `gh`-träffar, `npm croner`, widgeten) finns. Fler,
-  till exempel ett inline-svar och regeleditorn, är bra att lägga till.
+  (`images/featureGraphic.png`, ritas om med `node android/fastlane/art/shot.js`) och fem
+  skärmdumpar från en Galaxy S26 (`images/phoneScreenshots/`: `gh`-träffar, `npm croner`, widgeten, inställningarna
+  och modellsidan) finns. Ett inline-svar och regeleditorn vore bra att lägga till.
 - Dagens IzzyOnDroid-klienter (Neo Store, Droid-ify) och F-Droid-klienten med Izzy-repot tillagt hittar sedan appen.
 
 ## Steg 3–4: Google Play

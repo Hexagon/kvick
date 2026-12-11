@@ -39,7 +39,6 @@ import io.github.hexagon.kvick.core.Actions
 import io.github.hexagon.kvick.core.Kvick
 import io.github.hexagon.kvick.core.Rule
 import io.github.hexagon.kvick.core.RulesEditor
-import io.github.hexagon.kvick.core.RulesException
 import io.github.hexagon.kvick.core.Shortcut
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -83,7 +82,7 @@ private fun RulesList(store: Store, text: String, setText: (String) -> Unit, ope
     PageHeader(stringResource(R.string.rules_title), back)
     val file = RulesEditor.read(text)
     if (file == null) {
-        val error = runCatching { io.github.hexagon.kvick.core.RuleSet.parse(text) }.exceptionOrNull()?.message.orEmpty()
+        val error = runCatching { io.github.hexagon.kvick.core.RuleSet.parse(text) }.exceptionOrNull()?.message ?: "?"
         Text(stringResource(R.string.rules_broken, error), color = MaterialTheme.colorScheme.error)
         Button(onClick = { open(Sub.ADVANCED) }) { Text(stringResource(R.string.rules_advanced)) }
         return
@@ -153,7 +152,7 @@ private fun DefaultCommands(store: Store, text: String, q: String, setText: (Str
                     }
                     TextButton(onClick = {
                         val out = runCatching { RulesEditor.takeOver(text, packs, trigger) }
-                        message = out.fold({ store.saveRules(it) ?: takenText.format(trigger).also { _ -> setText(it) } }, { it.message })
+                        message = out.fold({ store.saveRules(it) ?: takenText.format(trigger).also { _ -> setText(it) } }, { it.message ?: "?" })
                     }) { Text(stringResource(R.string.rules_take_over)) }
                 }
                 HorizontalDivider()
@@ -207,12 +206,12 @@ private fun AliasForm(store: Store, text: String, old: String?, back: () -> Unit
     FormButtons(
         canSave = name.isNotBlank() && problem == null,
         onSave = {
-            error = runCatching { RulesEditor.setAlias(text, old, name, value) }.fold({ store.saveRules(it) }, { it.message })
+            error = runCatching { RulesEditor.setAlias(text, old, name, value) }.fold({ store.saveRules(it) }, { it.message ?: "?" })
             if (error == null) back()
         },
         onDelete = old?.let { o ->
             {
-                error = runCatching { RulesEditor.removeAlias(text, o) }.fold({ store.saveRules(it) }, { it.message })
+                error = runCatching { RulesEditor.removeAlias(text, o) }.fold({ store.saveRules(it) }, { it.message ?: "?" })
                 if (error == null) back()
             }
         },
@@ -229,6 +228,8 @@ private fun AliasForm(store: Store, text: String, old: String?, back: () -> Unit
 private fun RuleForm(store: Store, text: String, index: Int?, back: () -> Unit) {
     val file = RulesEditor.read(text) ?: run { LaunchedEffect(Unit) { back() }; return }
     val start = remember { index?.let { file.rule.getOrNull(it) }?.let(RulesEditor.Form::of) ?: RulesEditor.Form(tests = listOf("")) }
+    // A rule that is gone (the file changed under Advanced) goes back to the list instead of a blank form.
+    if (index != null && file.rule.getOrNull(index) == null) { LaunchedEffect(Unit) { back() }; return }
     var form by remember { mutableStateOf(start) }
     var link by remember { mutableStateOf(TextFieldValue(start.open)) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -333,11 +334,7 @@ private fun RuleForm(store: Store, text: String, index: Int?, back: () -> Unit) 
         },
         onDelete = index?.let { i ->
             {
-                error = try {
-                    store.saveRules(RulesEditor.removeRule(text, i))
-                } catch (e: RulesException) {
-                    e.message
-                }
+                error = runCatching { RulesEditor.removeRule(text, i) }.fold({ store.saveRules(it) }, { it.message ?: "?" })
                 if (error == null) back()
             }
         },
@@ -437,7 +434,7 @@ private fun aliasLabel(store: Store, value: String): String =
     } else value
 
 internal fun ruleTitle(r: Rule): String =
-    listOf(r.trigger, r.pattern ?: r.args?.let { io.github.hexagon.kvick.core.Pattern.fromArgs(it).source }.orEmpty()).joinToString(" ").trim()
+    listOf(r.trigger, RulesEditor.wordsOf(r)).joinToString(" ").trim()
 
 private fun ruleSummary(r: Rule): String =
     listOfNotNull(r.description, r.open ?: r.action).joinToString(" · ")

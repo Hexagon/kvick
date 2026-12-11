@@ -1,0 +1,24 @@
+Kvick är en kommandostartare: öppna den med assistentgesten, sökfältet på hemskärmen eller en snabbinställningsruta, skriv några bokstäver, och rätt sak händer.
+
+<b>Exempel</b>
+• <i>gh croner</i> öppnar github.com/hexagon/croner, i GitHub-appen om den finns
+• <i>t 5m</i> startar en timer på fem minuter, <i>a 7:30</i> ställer ett alarm
+• <i>s hotspot</i> öppnar inställningarna för surfzon
+• <i>w stockholm</i> öppnar Wikipedia, <i>map kaffe</i> kartan
+• <i>12*7.5</i> eller <i>5 km to mi</i> svarar direkt i listan; Enter kopierar svaret
+• <i>r rust</i> öppnar r/rust, <i>yt</i>, <i>npm</i>, <i>mdn</i> med flera från standardpaketen
+• Installerade appar efter namn, och egna genvägar: <i>add juicessh as ssh</i>
+
+<b>Lär sig efter hand</b>
+Det du väljer hamnar högre nästa gång. Förkorta hela kommandot: <i>g h c</i> hittar det du körde som <i>gh hexagon croner</i>.
+
+<b>Egna regler</b>
+Skapa kommandon i ett formulär i inställningarna, med kommandon att testa dem med, eller redigera rules.toml direkt. Standardpaketen kan stängas av ett och ett.
+
+<b>Integritet</b>
+Inget konto, ingen statistik, inga annonser. Det du skriver och det Kvick lär sig stannar på telefonen. Det enda nätverksanropet är det valfria repo-indexet från GitHub, för de ägare du anger.
+
+<b>AI på enheten</b>
+På telefoner med Gemini Nano hjälper modellen på enheten till när reglerna inte kan avgöra, och gör fritext till ett kommando när du tryckt Enter (<i>väck mig halv sju</i> → <i>a 6:30</i>). Den körs aldrig medan du skriver, och inget skickas någonstans.
+
+Öppen källkod (GPL-3.0): https://github.com/Hexagon/kvick

@@ -3,7 +3,7 @@
     <string name="app_name">Kvick</string>
     <string name="settings">Kvick settings</string>
     <string name="tagline">A gesture, a few keystrokes, and the right thing happens.</string>
-    <string name="hint">gh croner</string>
+    <string name="hint">Type a command</string>
     <string name="search_description">Commands, shortcuts and apps from your Kvick rules</string>
     <string name="no_app">No app can open that.</string>
     <string name="rewritten">“%1$s” → %2$s. Enter runs it.</string>

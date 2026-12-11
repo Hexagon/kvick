@@ -42,9 +42,18 @@ jobs:
           v="${TAG#v}"; v="${v#.}"          # v1.2.3 and v.1.2.3 both give 1.2.3
           IFS=.- read -r major minor patch _ <<< "$v"
           [[ "$major$minor$patch" =~ ^[0-9]+$ ]] || { echo "Not a version: $TAG"; exit 1; }
+          # versionCode grows with every release, as Google Play requires: the pre-release number (1-98) is the
+          # last two digits, and the final release is 99. 0.1.0-beta.15 → 10015, 0.1.0 → 10099, 0.1.1 → 10199.
+          pre=0
+          if [[ "$v" == *-* ]]; then
+            pre="${v##*[!0-9]}"
+            [[ "$pre" =~ ^[0-9]+$ && "$pre" -ge 1 && "$pre" -le 98 ]] || { echo "Pre-release number must be 1-98: $TAG"; exit 1; }
+          else
+            pre=99
+          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "name=$v" >> "$GITHUB_OUTPUT"
-          echo "code=$((major * 1000000 + minor * 1000 + patch))" >> "$GITHUB_OUTPUT"
+          echo "code=$((major * 1000000 + minor * 10000 + patch * 100 + pre))" >> "$GITHUB_OUTPUT"
       - name: Keystore
         run: echo "${{ secrets.KVICK_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.jks"
       - name: Build

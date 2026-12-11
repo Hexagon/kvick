@@ -1,0 +1,1 @@
+First stable release. A random command as the placeholder in the input box, a slimmer home screen search bar, and r for Reddit. The rule editor no longer closes the app.

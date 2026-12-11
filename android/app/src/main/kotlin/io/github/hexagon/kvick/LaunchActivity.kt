@@ -186,6 +186,7 @@ private fun Launcher(
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var text by remember { mutableStateOf(initial) }
+    val hint = remember { store.hint() }
     var results by remember { mutableStateOf(emptyList<Candidate>()) }
     var modelReady by remember { mutableStateOf(false) }
     var thinking by remember { mutableStateOf(false) }
@@ -356,7 +357,7 @@ private fun Launcher(
                         onValueChange = { text = it },
                         modifier = Modifier.weight(1f).focusRequester(focus),
                         singleLine = true,
-                        placeholder = { Text(stringResource(R.string.hint), fontFamily = FontFamily.Monospace) },
+                        placeholder = { Text(hint ?: stringResource(R.string.hint), fontFamily = FontFamily.Monospace, maxLines = 1) },
                         textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.None,

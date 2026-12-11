@@ -2,6 +2,7 @@ package io.github.hexagon.kvick
 
 import android.content.Context
 import android.content.Intent
+import io.github.hexagon.kvick.core.Hint
 import io.github.hexagon.kvick.core.GithubRepoResolver
 import io.github.hexagon.kvick.core.InstalledApp
 import io.github.hexagon.kvick.core.Shortcut
@@ -128,6 +129,12 @@ class Store private constructor(private val context: Context) {
         }
         return engine(user, usage)
     }
+
+    /** A command to show in the empty input box: from the history, the shortcuts or the packs' examples. */
+    fun hint(): String? = runCatching {
+        val user = readRules().takeIf { it.isNotBlank() }?.let { RuleSet.parse(it) }
+        Hint.pick(packs.filter { it.pack?.name !in settings.disabledPacks }, user, usage)
+    }.getOrNull()
 
     /** The engine with [rulesText] as the user's rules, without history: to try a rule in the editor. */
     fun engineFor(rulesText: String): Kvick =

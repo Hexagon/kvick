@@ -1,0 +1,1 @@
+Korta kommandon öppnar länkar, appar, timer, alarm och inställningar. Lokalt.

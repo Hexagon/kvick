@@ -31,6 +31,35 @@ open = "https://x.com/{user}"
 description = "Profile on X"
 examples = [{ input = "x nasa", open = "https://x.com/nasa" }]
 
+[[rule]]
+trigger = "r"
+pattern = "u/{user}"
+open = "https://www.reddit.com/user/{user}/"
+description = "Reddit user"
+examples = [{ input = "r u/spez", open = "https://www.reddit.com/user/spez/" }]
+
+[[rule]]
+trigger = "r"
+pattern = "r/{sub}"
+open = "https://www.reddit.com/r/{sub}/"
+description = "Subreddit"
+examples = [{ input = "r r/rust", open = "https://www.reddit.com/r/rust/" }]
+
+[[rule]]
+trigger = "r"
+pattern = "{sub}"
+open = "https://www.reddit.com/r/{sub}/"
+description = "Subreddit"
+examples = [{ input = "r rust", open = "https://www.reddit.com/r/rust/" }]
+
+# Two words or more are a search.
+[[rule]]
+trigger = "r"
+pattern = "{first} {rest...}"
+open = "https://www.reddit.com/search/?q={first}+{rest|join:+}"
+description = "Search Reddit"
+examples = [{ input = "r rust async runtime", open = "https://www.reddit.com/search/?q=rust+async+runtime" }]
+
 # The trigger alone opens the site.
 [[rule]]
 trigger = "ig"
@@ -43,3 +72,9 @@ trigger = "x"
 open = "https://x.com/"
 description = "X"
 examples = [{ input = "x", open = "https://x.com/" }]
+
+[[rule]]
+trigger = "r"
+open = "https://www.reddit.com/"
+description = "Reddit"
+examples = [{ input = "r", open = "https://www.reddit.com/" }]

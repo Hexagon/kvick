@@ -107,3 +107,8 @@ since = "2026-12-06"
 pack = "phone"
 meaning = "Call a number"
 since = "2026-12-06"
+
+[triggers.r]
+pack = "social"
+meaning = "Reddit: a subreddit, a user or a search"
+since = "2026-12-11"

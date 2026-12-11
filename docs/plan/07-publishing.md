@@ -37,7 +37,7 @@ F-Droid-granskning) pågår parallellt.
 
 ## Steg 1: GitHub Releases + Obtainium
 
-- Tagga `v0.1.0`. Workflowen `release.yml` bygger signerade `kvick-0.1.0.apk` (play) och `kvick-0.1.0-foss.apk`,
+- Tagga `vX.Y.Z`. Workflowen `release.yml` bygger signerade `kvick-0.1.0.apk` (play) och `kvick-0.1.0-foss.apk`,
   plus en AAB, `SHA256SUMS` och build provenance, och skapar en GitHub-release.
 - Användare installerar med **Obtainium**, som pekas mot `https://github.com/Hexagon/kvick` och uppdaterar
   automatiskt. Lägg en "Add to Obtainium"-länk på sajtens nedladdningssida.
@@ -48,8 +48,9 @@ F-Droid-granskning) pågår parallellt.
 - Ansök via IzzyOnDroids repo (issue eller merge request) med länk till GitHub och `foss`-APK:n.
   Krav: FOSS-licens, ingen proprietär kod i APK:n (därför `foss`) och inget `dependenciesInfo`-block (det är redan
   avstängt i bygget).
-- Fastlane-metadata (`android/fastlane/metadata/android/en-US/`: titel, kort och lång beskrivning, ikon,
-  skärmdumpar, changelogs) används både av IzzyOnDroid och F-Droid. Skapa den innan ansökan.
+- Fastlane-metadata (`android/fastlane/metadata/android/en-US/` och `sv-SE/`) används både av IzzyOnDroid och
+  F-Droid. Titel, beskrivningar och changelogs finns; ikon (`images/icon.png`) och skärmdumpar
+  (`images/phoneScreenshots/`) saknas än.
 - Dagens IzzyOnDroid-klienter (Neo Store, Droid-ify) och F-Droid-klienten med Izzy-repot tillagt hittar sedan appen.
 
 ## Steg 3–4: Google Play
@@ -67,6 +68,44 @@ F-Droid-granskning) pågår parallellt.
 7. Ansök om **produktion** och svara på Googles frågor om testet. Släpp först stegvis, till exempel 20 %.
 8. Därefter: varje tagg laddas upp till internt spår och befordras manuellt. Automatisering med Gradle Play Publisher
    eller `r0adkll/upload-google-play` och ett service account görs när flödet har satt sig.
+
+### Play Console steg för steg (0.1.0)
+
+Texterna finns i `android/fastlane/metadata/android/` (`en-US` och `sv-SE`): titel, kort och lång beskrivning och
+changelog per versionCode (`changelogs/10099.txt` för 0.1.0). Klistra in dem i Play Console; IzzyOnDroid och F-Droid
+läser samma filer.
+
+1. **Skapa appen:** *Create app*, namn *Kvick – command launcher*, standardspråk English (United States), *App*,
+   *Free*. Gratis kan inte ändras till betald senare.
+2. **Signering:** *Test and release → App integrity → Play App Signing*: låt Google hantera appsigneringsnyckeln och
+   registrera uppladdningsnyckeln (samma `upload.jks` som release-workflowen använder). Första AAB:n som laddas upp
+   bestämmer uppladdningsnyckeln.
+3. **Ladda upp:** tagga `v0.1.0` och vänta på release-workflowen. Hämta `kvick-0.1.0.aab` från GitHub-releasen och
+   ladda upp den till *Internal testing*. versionCode är 10099. Varje uppladdning måste ha en högre kod än förra,
+   och workflowen räknar ut den ur taggen: betan räknas med, och en stabil version får 99.
+4. **App content** (under *Policy and programs*):
+   - *Privacy policy:* `https://kvick.56k.guru/privacy/`
+   - *App access:* allt går att nå utan inloggning.
+   - *Ads:* inga.
+   - *Content rating:* enkäten, kategori *Utility/Productivity*, inget våld, ingen användargenererad delning →
+     förväntat *Everyone/PEGI 3*.
+   - *Target audience:* 18+ (eller 13+). Välj inte under 13, då gäller Families-reglerna.
+   - *Data safety:* ingen data samlas in och ingen delas. Kontrollera två saker mot Googles definitioner: (a)
+     GitHub-ägare som användaren själv anger skickas till `api.github.com` för att hämta publika repon, och (b) ML
+     Kit GenAI (play-bygget) kan skicka anonym användningsstatistik till Google; följ ML Kits egen
+     datadeklaration. Kryptering under överföring: ja (HTTPS). Radering: all data ligger på enheten och raderas med
+     appen.
+   - *Government apps, Financial features, Health, News:* nej.
+5. **Butikssida** (*Grow users → Store presence → Main store listing*): texterna ovan, ikon 512×512 px (32-bit PNG),
+   feature graphic 1024×500 och minst 2 (helst 4–8) skärmdumpar från telefonen: inmatningsrutan med träffar,
+   ett inline-svar, regeleditorn och inställningarna. Lägg till svenska under *Manage translations*.
+   Kategori *Productivity*, e-post för kontakt, webbplats `https://kvick.56k.guru`.
+6. **Internt test:** lägg till dig själv som testare, installera via länken och kontrollera gest, widget, timer,
+   alarm och modellstatus.
+7. **Slutet test:** skapa ett *Closed testing*-spår med en Google-grupp som testlista, befordra samma version och
+   få **minst 12 testare att vara med i 14 dagar i följd**. Det krävs för personliga konton innan produktion.
+8. **Produktion:** *Apply for production* när testet är klart, svara på frågorna om testet och släpp stegvis
+   (till exempel 20 %).
 
 Policyfrågor att förbereda svar på:
 - **ACTION_ASSIST / assistentroll:** Kvick är en "digital assistant app" enligt användarens eget val. Ingen

@@ -1,0 +1,1 @@
+Första stabila versionen. Ett slumpat kommando som platshållare i inmatningsrutan, ett smalare sökfält på hemskärmen och r för Reddit. Regeleditorn stänger inte längre appen.

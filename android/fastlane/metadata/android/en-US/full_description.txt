@@ -1,0 +1,24 @@
+Kvick is a command launcher: open it with the assistant gesture, the home screen search bar or a quick settings tile, type a few letters, and the right thing happens.
+
+<b>Examples</b>
+• <i>gh croner</i> opens github.com/hexagon/croner, in the GitHub app if it is installed
+• <i>t 5m</i> starts a five-minute timer, <i>a 7:30</i> sets an alarm
+• <i>s hotspot</i> opens the hotspot settings
+• <i>w stockholm</i> opens Wikipedia, <i>map coffee</i> the map
+• <i>12*7.5</i> or <i>5 km to mi</i> answers in the list; Enter copies the answer
+• <i>r rust</i> opens r/rust, <i>yt</i>, <i>npm</i>, <i>mdn</i> and more from the default packs
+• Any installed app by name, and your own shortcuts: <i>add juicessh as ssh</i>
+
+<b>Learns as you go</b>
+What you pick moves up next time. Abbreviate the whole command: <i>g h c</i> finds what you ran as <i>gh hexagon croner</i>.
+
+<b>Your own rules</b>
+Make commands in a form in the settings, with commands to try them with, or edit rules.toml directly. Default packs can be turned off one by one.
+
+<b>Private by design</b>
+No account, no analytics, no ads. What you type and what Kvick learns stays on the phone. The only network call is the optional GitHub repository index, for the owners you enter.
+
+<b>On-device AI</b>
+On phones with Gemini Nano, the on-device model helps when the rules cannot decide, and turns free text into a command after you press Enter (<i>wake me at half past six</i> → <i>a 6:30</i>). It never runs while you type, and nothing is sent anywhere.
+
+Open source (GPL-3.0): https://github.com/Hexagon/kvick

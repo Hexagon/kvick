@@ -49,7 +49,8 @@ F-Droid-granskning) pågår parallellt.
   Krav: FOSS-licens, ingen proprietär kod i APK:n (därför `foss`) och inget `dependenciesInfo`-block (det är redan
   avstängt i bygget).
 - Fastlane-metadata (`android/fastlane/metadata/android/en-US/` och `sv-SE/`) används både av IzzyOnDroid och
-  F-Droid. Titel, beskrivningar och changelogs finns; ikon (`images/icon.png`) och skärmdumpar
+  F-Droid. Titel, beskrivningar, changelogs, ikon (`images/icon.png`) och feature graphic
+  (`images/featureGraphic.png`, ritas om med `node android/fastlane/art/shot.js`) finns; skärmdumpar
   (`images/phoneScreenshots/`) saknas än.
 - Dagens IzzyOnDroid-klienter (Neo Store, Droid-ify) och F-Droid-klienten med Izzy-repot tillagt hittar sedan appen.
 

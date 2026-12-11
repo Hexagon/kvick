@@ -1,0 +1,1 @@
+Ett GitHub-repo visas inte längre två gånger när historiken och repo-indexet stavar det olika.

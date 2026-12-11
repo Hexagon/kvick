@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- A GitHub repository no longer shows twice when the history and the repository index spell it differently
+  (`hexagon/croner` and `Hexagon/croner`).
+
 ## 0.1.0
 
 The first stable release, and the first on Google Play.
@@ -8,8 +13,6 @@ The first stable release, and the first on Google Play.
   the packs' examples, in place of the same `gh croner` every time.
 - The home screen search bar is a slim bar of fixed height, centred in its cell, however tall the launcher makes the
   cell.
-- A GitHub repository no longer shows twice when the history and the repository index spell it differently
-  (`hexagon/croner` and `Hexagon/croner`).
 - `r` for Reddit: `r rust` and `r r/rust` open r/rust, `r u/name` a user, and two words or more search Reddit.
 - Version codes grow with every release, as Google Play requires: 0.1.0 is 10099, later betas and releases follow.
 

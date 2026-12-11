@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- With the input box empty, the placeholder is the command you last typed for the preselected row (`gh kvick` over
+  hexagon/kvick), so it says what Enter will run. With no history yet, it is still a random command.
+
 ## 0.1.1
 
 - A GitHub repository no longer shows twice when the history and the repository index spell it differently

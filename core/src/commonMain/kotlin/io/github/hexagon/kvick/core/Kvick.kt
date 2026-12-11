@@ -51,6 +51,13 @@ class Kvick(
         return m.groupValues[1].lowercase() + host + if (host == "github.com" || host == "www.github.com") rest.lowercase() else rest
     }
 
+    /**
+     * What the user last typed for [candidate], if it came from their history: the empty input box shows it as the
+     * placeholder over its preselected row, so the box says what Enter will run (`gh kvick` over hexagon/kvick).
+     */
+    fun lastInput(candidate: Candidate): String? =
+        if (candidate.source == Candidate.Source.HISTORY) usage.entries[candidate.target.key]?.inputs?.firstOrNull() else null
+
     /** The best candidate, as Enter runs it. */
     fun top(input: String, now: Long): Candidate? = suggest(input, now, 2).firstOrNull()
 

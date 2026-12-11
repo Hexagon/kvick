@@ -136,6 +136,18 @@ class KvickTest {
         assertEquals("https://github.com/denoland/deno", k.topUri("gh den", now))
     }
 
+    @Test fun githubLinksDifferingOnlyInCaseAreOneRow() {
+        // Picked as the default owner's guess, then the index spells the owner Hexagon: one row, not two.
+        var k = engine(emptyList())
+        val guess = k.suggest("gh hexagon croner", 0).first { it.title == "hexagon/croner" }
+        k = k.record("gh hexagon croner", guess, 0)
+        val withIndex = Kvick(RuleSet.of(rules), mapOf("github_repo" to GithubRepoResolver { listOf(Repo("Hexagon", "croner")) }), k.usage)
+        for (input in listOf("gh h c", "gh croner")) {
+            val rows = withIndex.suggest(input, 0).mapNotNull { (it.target as? Target.Open)?.uri?.lowercase() }
+            assertEquals(1, rows.count { it == "https://github.com/hexagon/croner" }, "$input: $rows")
+        }
+    }
+
     @Test fun abbreviatesTheTriggerToo() {
         var k = engine(emptyList())
         val now = 1_000_000L

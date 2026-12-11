@@ -30,12 +30,25 @@ class Kvick(
         found += history(text, now)
         val ranked = found
             .map { it.copy(score = it.score + boost(it.target.key, text, now)) }
-            .groupBy { it.target.key }
+            .groupBy { sameTarget(it.target) }
             // Keep the best score, but the most specific source: a rule found again through history is a rule.
             .map { (_, same) -> same.maxBy { it.score }.copy(source = same.minOf { it.source }) }
             .sortedByDescending { it.score }
             .take(limit - 1)
         return ranked + webSearch(text)
+    }
+
+    /**
+     * What makes two candidates the same row: their key, with the host in lower case, and all of a GitHub link, where
+     * owner and repository are not case-sensitive. So `github.com/hexagon/croner` from the history and
+     * `github.com/Hexagon/croner` from the repository index are one row.
+     */
+    private fun sameTarget(t: Target): String {
+        if (t !is Target.Open) return t.key
+        val m = URL_HOST.find(t.uri) ?: return t.key
+        val host = m.groupValues[2].lowercase()
+        val rest = t.uri.substring(m.range.last + 1)
+        return m.groupValues[1].lowercase() + host + if (host == "github.com" || host == "www.github.com") rest.lowercase() else rest
     }
 
     /** The best candidate, as Enter runs it. */
@@ -173,6 +186,7 @@ class Kvick(
         fun display(uri: String) = uri.removePrefix("https://").removePrefix("http://").removePrefix("www.")
 
         private val SCHEME = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
+        private val URL_HOST = Regex("^(https?://)([^/?#]+)", RegexOption.IGNORE_CASE)
         private val HOST = Regex(
             "^(localhost|\\d{1,3}(\\.\\d{1,3}){3}|([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z][a-z0-9-]{1,23})(:\\d{1,5})?([/?#]\\S*)?$",
             RegexOption.IGNORE_CASE,

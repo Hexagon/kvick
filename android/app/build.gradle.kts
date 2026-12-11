@@ -69,7 +69,7 @@ android {
     buildFeatures { compose = true; resValues = true }
 
     dependenciesInfo {
-        // F-Droid and IzzyOnDroid reject the encrypted dependency block Google adds to APKs.
+        // F-Droid rejects the encrypted dependency block Google adds to APKs.
         includeInApk = false
         includeInBundle = false
     }

@@ -1,6 +1,6 @@
 # A tag v1.2.3 builds signed APKs (play and foss) and an AAB, and makes a GitHub release with them. Then the windows
 # job builds the Windows app on windows-latest (jpackage cannot cross-build) and adds a zip and an MSI to the release.
-# Obtainium and IzzyOnDroid pick up the APKs from the release; the AAB is uploaded to Google Play by hand
+# Obtainium picks up the APKs from the release; the AAB is uploaded to Google Play by hand
 # (or with the play job below, once the Play Console is set up).
 #
 # Secrets: KVICK_KEYSTORE_BASE64 (the upload keystore, base64), KVICK_KEYSTORE_PASSWORD, KVICK_KEY_ALIAS,

@@ -188,6 +188,8 @@ private fun Launcher(
     var text by remember { mutableStateOf(initial) }
     val hint = remember { store.hint() }
     var results by remember { mutableStateOf(emptyList<Candidate>()) }
+    /** With the box empty, the command that gave the preselected row: shown as the placeholder in place of [hint]. */
+    var topInput by remember { mutableStateOf<String?>(null) }
     var modelReady by remember { mutableStateOf(false) }
     var thinking by remember { mutableStateOf(false) }
     var proposal by remember { mutableStateOf<RuleCheck.Result?>(null) }
@@ -281,7 +283,13 @@ private fun Launcher(
     }
     LaunchedEffect(text) {
         // Rules and ranking take a few milliseconds; the first call also loads the rules.
-        results = withContext(Dispatchers.Default) { store.engine().suggest(text, System.currentTimeMillis()) }
+        val (found, input) = withContext(Dispatchers.Default) {
+            val engine = store.engine()
+            val found = engine.suggest(text, System.currentTimeMillis())
+            found to if (text.isBlank()) found.firstOrNull()?.let(engine::lastInput) else null
+        }
+        results = found
+        topInput = input
     }
 
     Box(
@@ -357,7 +365,7 @@ private fun Launcher(
                         onValueChange = { text = it },
                         modifier = Modifier.weight(1f).focusRequester(focus),
                         singleLine = true,
-                        placeholder = { Text(hint ?: stringResource(R.string.hint), fontFamily = FontFamily.Monospace, maxLines = 1) },
+                        placeholder = { Text(topInput ?: hint ?: stringResource(R.string.hint), fontFamily = FontFamily.Monospace, maxLines = 1) },
                         textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.None,

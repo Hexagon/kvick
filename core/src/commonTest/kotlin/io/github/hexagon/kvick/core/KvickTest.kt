@@ -136,6 +136,17 @@ class KvickTest {
         assertEquals("https://github.com/denoland/deno", k.topUri("gh den", now))
     }
 
+    @Test fun lastInputOfTheEmptyBoxTopRow() {
+        var k = engine()
+        val kvick = k.suggest("gh kvick", 0).first()
+        k = k.record("gh kvick", kvick, 0).record("gh  Kvick ", kvick, 1)
+        val top = k.suggest("", 1).first()
+        assertEquals("https://github.com/hexagon/kvick", (top.target as Target.Open).uri)
+        assertEquals("gh kvick", k.lastInput(top))
+        // Not from the history: no input to show.
+        assertNull(k.lastInput(k.suggest("gh croner", 1).first { it.source == Candidate.Source.RULE }))
+    }
+
     @Test fun githubLinksDifferingOnlyInCaseAreOneRow() {
         // Picked as the default owner's guess, then the index spells the owner Hexagon: one row, not two.
         var k = engine(emptyList())

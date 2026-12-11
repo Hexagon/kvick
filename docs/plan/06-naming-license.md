@@ -25,12 +25,11 @@ Kolla också varumärken i EUIPO:s databas (TMview).
 - [`Hexagon/kvick-rules`](https://github.com/Hexagon/kvick-rules): delade regelpaket. Användare bidrar via pull requests.
 - [`Hexagon/kvick-site`](https://github.com/Hexagon/kvick-site): webbplats och playground, byggd med ombryt.
 
-## Licens (beslutad 2026-12-06)
+## Licens (beslutad 2026-12-06, `core/` och övriga plattformar 2026-12-11)
 
 | Del | Licens | Varför |
 |---|---|---|
-| `android/` | **GPL-3.0-or-later** | Den som kopierar appen måste publicera hela källkoden, så en sluten betalkopia går inte. |
-| `core/`, `desktop/`, `browser/` | Inte beslutad | Lämnas öppet. Så länge `core` byggs in i Android-appen omfattas den koden av GPL som en del av appen. Ägaren kan fortfarande välja en annan licens för `core` separat. |
+| Hela kvick: `core/`, `android/`, `desktop/`, `browser/` | **GPL-3.0-or-later** (`LICENSE` i roten) | Den som kopierar appen måste publicera hela källkoden, så en sluten betalkopia går inte. En licens för hela repot gör det enkelt för IzzyOnDroid och F-Droid att granska. |
 | kvick-rules | MIT | Regler ska kunna kopieras fritt. |
 | kvick-site | MIT | Som croner-site och övriga hexagon-projekt. |
 

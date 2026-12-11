@@ -84,9 +84,7 @@ Bug reports, rule packs and code are welcome: see [CONTRIBUTING.md](CONTRIBUTING
 
 | Part | License |
 |---|---|
-| `android/` (the Android app) | [GPL-3.0-or-later](android/LICENSE) |
-| `desktop/` (the Windows app) | [GPL-3.0-or-later](desktop/LICENSE) |
-| `core/` and future platforms | Not decided yet |
+| This repository: `core/`, `android/`, `desktop/` and future platforms | [GPL-3.0-or-later](LICENSE) |
 | [kvick-rules](https://github.com/Hexagon/kvick-rules), [kvick-site](https://github.com/Hexagon/kvick-site) | MIT |
 
 The name "Kvick" and the Kvick logo are not covered by the licenses. A copy or fork may not use them, so that no

@@ -30,8 +30,8 @@ F-Droid-granskning) pågår parallellt.
       Play på certifierade telefoner. Kravet införs stegvis per land 2026 och ska gälla globalt 2027. Registrera dig i
       Android Developer Console, verifiera ID och **registrera paketnamnet med uppladdningsnyckelns certifikat**.
       Gör det innan första publika release, så att sideload-användare inte blockeras senare.
-- [x] **Licens:** GPL-3.0-or-later för appen (`android/LICENSE`). Licensen för `core/` är inte beslutad. Ta
-      ställning före F-Droid-ansökan, eftersom F-Droid granskar licenserna för allt som byggs in.
+- [x] **Licens:** GPL-3.0-or-later för hela repot (`LICENSE` i roten), även `core/`. F-Droid och IzzyOnDroid
+      granskar licenserna för allt som byggs in.
 - [ ] **Integritetspolicy** på `kvick.56k.guru/privacy/`. Play kräver en URL. Innehåll: ingen insamling, data
       stannar på enheten, GitHub API-anrop bara för angivna ägare, och ML Kit-statistik i Play-bygget.
 
@@ -50,8 +50,9 @@ F-Droid-granskning) pågår parallellt.
   avstängt i bygget).
 - Fastlane-metadata (`android/fastlane/metadata/android/en-US/` och `sv-SE/`) används både av IzzyOnDroid och
   F-Droid. Titel, beskrivningar, changelogs, ikon (`images/icon.png`) och feature graphic
-  (`images/featureGraphic.png`, ritas om med `node android/fastlane/art/shot.js`) finns; skärmdumpar
-  (`images/phoneScreenshots/`) saknas än.
+  (`images/featureGraphic.png`, ritas om med `node android/fastlane/art/shot.js`) och fem
+  skärmdumpar från en Galaxy S26 (`images/phoneScreenshots/`: `gh`-träffar, `npm croner`, widgeten, inställningarna
+  och modellsidan) finns. Ett inline-svar och regeleditorn vore bra att lägga till.
 - Dagens IzzyOnDroid-klienter (Neo Store, Droid-ify) och F-Droid-klienten med Izzy-repot tillagt hittar sedan appen.
 
 ## Steg 3–4: Google Play

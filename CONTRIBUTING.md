@@ -45,8 +45,7 @@ must pass (JDK 21 and the Android SDK). One change per pull request, in English,
 
 | Part | License |
 |---|---|
-| `android/`, `desktop/` | [GPL-3.0-or-later](android/LICENSE) |
-| `core/` | Not decided yet. Open an issue before a larger change to it. |
+| This repository (`core/`, `android/`, `desktop/`) | [GPL-3.0-or-later](LICENSE) |
 
-Your contribution is licensed under the license of the part you change. The name "Kvick" and its logo are not
+Your contribution is licensed under GPL-3.0-or-later. The name "Kvick" and its logo are not
 covered by the licenses. See [Licenses](https://kvick.56k.guru/contributing/licenses/).

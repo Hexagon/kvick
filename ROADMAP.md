@@ -5,8 +5,8 @@ När en punkt är klar, bocka av den här i samma ändring.
 
 ## Fas 0 – Grund (1–2 helger)
 - [x] Monorepo och CI
-- [x] Licenser: GPL-3.0 för Android-appen, MIT för kvick-rules och kvick-site
-- [ ] Licens för `core/` och kommande plattformar
+- [x] Licenser: GPL-3.0-or-later för hela kvick (`core/`, appar, kommande plattformar), MIT för kvick-rules och
+  kvick-site
 - [x] `core/`: alias, mallregler, TOML (tomlkt), rankning med inlärning, tester mot alla paketexempel
 - [x] Namn Kvick, domän kvick.56k.guru
 - [x] Paketnamn (app-id) `guru.k56.kvick`, registrerat i Android Developer Console

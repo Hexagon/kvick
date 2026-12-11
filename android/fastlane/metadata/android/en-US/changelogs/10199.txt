@@ -1,0 +1,1 @@
+A GitHub repository no longer shows twice when the history and the repository index spell it differently.

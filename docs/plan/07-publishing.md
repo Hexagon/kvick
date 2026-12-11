@@ -10,7 +10,6 @@ F-Droid-granskning) pågår parallellt.
 |---|---|---|---|
 | 0 | Förberedelser: nyckel, paketnamn, utvecklarverifiering | 1–2 veckor (verifieringen) | Beslut |
 | 1 | GitHub Releases + Obtainium | Direkt | Steg 0 |
-| 2 | IzzyOnDroid | Dagar | Steg 1, `foss`-APK |
 | 3 | Google Play: internt test, sedan slutet test | 14+ dagar | Play Console, 12 testare |
 | 4 | Google Play: produktion | 1–7 dagar (granskning) | Steg 3 |
 | 5 | F-Droid (officiellt) | Veckor | Reproducerbart `foss`-bygge |
@@ -23,15 +22,15 @@ F-Droid-granskning) pågår parallellt.
 - [ ] **Uppladdningsnyckel:**
       `keytool -genkeypair -v -keystore upload.jks -alias kvick -keyalg RSA -keysize 4096 -validity 10000`.
       Spara nyckeln och lösenorden på två ställen, till exempel i en lösenordshanterare och offline. Utan nyckeln går
-      det inte att uppdatera APK:er som installerats från GitHub eller IzzyOnDroid.
+      det inte att uppdatera APK:er som installerats från GitHub eller F-Droid.
 - [ ] Lägg in GitHub-secrets i kvick: `KVICK_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `KVICK_KEYSTORE_PASSWORD`,
       `KVICK_KEY_ALIAS`, `KVICK_KEY_PASSWORD`.
 - [ ] **Android-utvecklarverifiering.** Google kräver nu verifierad identitet även för appar som installeras utanför
       Play på certifierade telefoner. Kravet införs stegvis per land 2026 och ska gälla globalt 2027. Registrera dig i
       Android Developer Console, verifiera ID och **registrera paketnamnet med uppladdningsnyckelns certifikat**.
       Gör det innan första publika release, så att sideload-användare inte blockeras senare.
-- [x] **Licens:** GPL-3.0-or-later för hela repot (`LICENSE` i roten), även `core/`. F-Droid och IzzyOnDroid
-      granskar licenserna för allt som byggs in.
+- [x] **Licens:** GPL-3.0-or-later för hela repot (`LICENSE` i roten), även `core/`. F-Droid granskar
+      licenserna för allt som byggs in.
 - [ ] **Integritetspolicy** på `kvick.56k.guru/privacy/`. Play kräver en URL. Innehåll: ingen insamling, data
       stannar på enheten, GitHub API-anrop bara för angivna ägare, och ML Kit-statistik i Play-bygget.
 
@@ -43,17 +42,18 @@ F-Droid-granskning) pågår parallellt.
   automatiskt. Lägg en "Add to Obtainium"-länk på sajtens nedladdningssida.
 - Börja med `v0.x` som pre-release. Samla synpunkter i GitHub Issues.
 
-## Steg 2: IzzyOnDroid
+## Steg 2: IzzyOnDroid (struket)
 
-- Ansök via IzzyOnDroids repo (issue eller merge request) med länk till GitHub och `foss`-APK:n.
-  Krav: FOSS-licens, ingen proprietär kod i APK:n (därför `foss`) och inget `dependenciesInfo`-block (det är redan
-  avstängt i bygget).
-- Fastlane-metadata (`android/fastlane/metadata/android/en-US/` och `sv-SE/`) används både av IzzyOnDroid och
-  F-Droid. Titel, beskrivningar, changelogs, ikon (`images/icon.png`) och feature graphic
+IzzyOnDroid söks inte. Deras [inkluderingspolicy](https://izzyondroid.org/docs/general/AppInclusionPolicy/) avvisar
+appar vars kod helt eller delvis är skriven med generativ AI, och appar som integrerar med LLM-tjänster. Båda gäller
+Kvick.
+
+## Fastlane-metadata
+
+- Fastlane-metadata (`android/fastlane/metadata/android/en-US/` och `sv-SE/`) används av F-Droid. Titel, beskrivningar, changelogs, ikon (`images/icon.png`) och feature graphic
   (`images/featureGraphic.png`, ritas om med `node android/fastlane/art/shot.js`) och fem
   skärmdumpar från en Galaxy S26 (`images/phoneScreenshots/`: `gh`-träffar, `npm croner`, widgeten, inställningarna
   och modellsidan) finns. Ett inline-svar och regeleditorn vore bra att lägga till.
-- Dagens IzzyOnDroid-klienter (Neo Store, Droid-ify) och F-Droid-klienten med Izzy-repot tillagt hittar sedan appen.
 
 ## Steg 3–4: Google Play
 
@@ -74,8 +74,8 @@ F-Droid-granskning) pågår parallellt.
 ### Play Console steg för steg (0.1.0)
 
 Texterna finns i `android/fastlane/metadata/android/` (`en-US` och `sv-SE`): titel, kort och lång beskrivning och
-changelog per versionCode (`changelogs/10099.txt` för 0.1.0). Klistra in dem i Play Console; IzzyOnDroid och F-Droid
-läser samma filer.
+changelog per versionCode (`changelogs/10099.txt` för 0.1.0). Klistra in dem i Play Console; F-Droid läser samma
+filer.
 
 1. **Skapa appen:** *Create app*, namn *Kvick – command launcher*, standardspråk English (United States), *App*,
    *Free*. Gratis kan inte ändras till betald senare.
@@ -131,7 +131,7 @@ Policyfrågor att förbereda svar på:
   Hacker News (Show HN), Mastodon, Android Police/XDA tips och Murmo.
 - **Regelpaket som tillväxt:** varje nytt paket i kvick-rules blir en sida på sajten ("Kvick for GitHub", "Kvick
   for npm") som kan hittas i sök.
-- **Mät utan spårning:** antal nedladdningar från GitHub Releases, Play Console-statistik, F-Droid och IzzyOnDroid.
+- **Mät utan spårning:** antal nedladdningar från GitHub Releases, Play Console-statistik och F-Droid.
 
 ## Checklista per release
 

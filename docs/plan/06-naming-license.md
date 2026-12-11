@@ -29,7 +29,7 @@ Kolla också varumärken i EUIPO:s databas (TMview).
 
 | Del | Licens | Varför |
 |---|---|---|
-| Hela kvick: `core/`, `android/`, `desktop/`, `browser/` | **GPL-3.0-or-later** (`LICENSE` i roten) | Den som kopierar appen måste publicera hela källkoden, så en sluten betalkopia går inte. En licens för hela repot gör det enkelt för IzzyOnDroid och F-Droid att granska. |
+| Hela kvick: `core/`, `android/`, `desktop/`, `browser/` | **GPL-3.0-or-later** (`LICENSE` i roten) | Den som kopierar appen måste publicera hela källkoden, så en sluten betalkopia går inte. En licens för hela repot gör det enkelt för F-Droid att granska. |
 | kvick-rules | MIT | Regler ska kunna kopieras fritt. |
 | kvick-site | MIT | Som croner-site och övriga hexagon-projekt. |
 
@@ -44,4 +44,4 @@ Namnet "Kvick" och Kvicks logotyp omfattas inte av licenserna. En kopia eller vi
 dem, så att ingen kan ge sig ut för att vara Kvick.
 
 Licenser som förbjuder kommersiell användning, som PolyForm Noncommercial, valdes bort. De är inte öppen källkod,
-så F-Droid och IzzyOnDroid tar inte emot appen.
+så F-Droid tar inte emot appen.

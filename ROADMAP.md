@@ -40,7 +40,6 @@ När en punkt är klar, bocka av den här i samma ändring.
   ([04-rules](docs/plan/04-rules.md))
 - [ ] Import och export av regler, regelpaket från [kvick-rules](https://github.com/Hexagon/kvick-rules)
 - [x] Release på GitHub och Obtainium (betor)
-- [ ] IzzyOnDroid
 
 ## Fas 3 – Lokal intelligens
 - [x] Visa varför modellen saknas och följ nedladdningen (förlopp, fel); R8 får inte ta bort ML Kit

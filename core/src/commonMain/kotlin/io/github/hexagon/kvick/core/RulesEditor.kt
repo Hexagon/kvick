@@ -22,17 +22,22 @@ object RulesEditor {
         else -> "{q...}"
     }
 
-    private val PLACEHOLDER = Regex("\\{[^}]*}")
-    private val HEADER = Regex("^\\s*\\[\\[?\\s*([A-Za-z0-9_.-]+)\\s*]]?\\s*(#.*)?$")
+    private val PLACEHOLDER = Regex("\\{[^}]*\\}")
+    private val HEADER = Regex("^\\s*\\[\\[?\\s*([A-Za-z0-9_.-]+)\\s*\\]\\]?\\s*(#.*)?$")
     private val KEY = Regex("^\\s*(?:\"((?:[^\"\\\\]|\\\\.)*)\"|([A-Za-z0-9_-]+))\\s*=")
     private val BARE_KEY = Regex("^[A-Za-z0-9_-]+$")
 
-    /** The user's file, or null when it does not parse (then only Advanced can fix it). */
+    /** The user's file, or null when it does not parse (then only Advanced can fix it). Never throws. */
     fun read(text: String): RulesFile? = try {
         if (text.isBlank()) RulesFile() else RuleSet.parse(text)
-    } catch (_: RulesException) {
+    } catch (_: Exception) {
         null
     }
+
+    /** The words of [rule] as the form shows them: its pattern, or its `args` as a pattern; as written if they do not parse. */
+    fun wordsOf(rule: Rule): String = rule.pattern ?: rule.args?.let { a ->
+        try { Pattern.fromArgs(a).source } catch (_: Exception) { a }
+    } ?: ""
 
     // ---- Shortcuts ----
 
@@ -106,7 +111,7 @@ object RulesEditor {
     ) {
         /** The placeholders in [words], to put into the link; empty while the words do not parse. */
         val placeholders: List<String>
-            get() = try { Pattern(words).placeholders.map { it.name } } catch (_: RulesException) { emptyList() }
+            get() = try { Pattern(words).placeholders.map { it.name } } catch (_: Exception) { emptyList() }
 
         /**
          * The form with the trigger [t]: the commands to try follow it, so renaming `so` to `st` turns `so kotlin`
@@ -141,6 +146,10 @@ object RulesEditor {
          */
         fun linkFromExample(): LinkSuggestion? {
             if (kind != OPEN) return null
+            return try { suggestLink() } catch (_: Exception) { null }
+        }
+
+        private fun suggestLink(): LinkSuggestion? {
             val pattern = try { Pattern(words) } catch (_: RulesException) { return null }
             val present = Template.names(open).toSet()
             val taken = PLACEHOLDER.findAll(open).map { it.range }.toList()
@@ -166,7 +175,7 @@ object RulesEditor {
         }
 
         fun toRule(examples: List<Example> = emptyList()): Rule {
-            val keepArgs = args != null && Pattern.fromArgs(args).source == words.trim()
+            val keepArgs = args != null && wordsOf(Rule(trigger = trigger, args = args)) == words.trim()
             return Rule(
                 trigger = trigger.trim().lowercase(),
                 args = if (keepArgs) args else null,
@@ -182,7 +191,7 @@ object RulesEditor {
         companion object {
             fun of(rule: Rule) = Form(
                 trigger = rule.trigger,
-                words = rule.pattern ?: rule.args?.let { Pattern.fromArgs(it).source } ?: "",
+                words = wordsOf(rule),
                 kind = rule.action ?: OPEN,
                 open = rule.open.orEmpty(),
                 description = rule.description.orEmpty(),
@@ -206,7 +215,14 @@ object RulesEditor {
      * [engineFor] builds from the changed file, and must be matched by a rule. Saving needs at least one test, and
      * the tests become the rule's examples with what they give, so the examples always describe the rule.
      */
-    fun check(text: String, index: Int?, form: Form, engineFor: (String) -> Kvick): Check {
+    fun check(text: String, index: Int?, form: Form, engineFor: (String) -> Kvick): Check = try {
+        checkOrThrow(text, index, form, engineFor)
+    } catch (e: Exception) {
+        // A half-typed rule must never close the app: what went wrong is shown in the form instead.
+        Check(null, emptyList(), listOf(e.message ?: "Not a valid rule."))
+    }
+
+    private fun checkOrThrow(text: String, index: Int?, form: Form, engineFor: (String) -> Kvick): Check {
         val problems = mutableListOf<String>()
         val trigger = form.trigger.trim().lowercase()
         if (trigger.isEmpty() || trigger.any { it.isWhitespace() }) problems += "The trigger is one word."

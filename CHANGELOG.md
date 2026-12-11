@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.15
+
+- The rule editor no longer closes the app when it opens. A regex that the JVM accepts was refused on Android, so the
+  editor could not load at all. A test now finds such regexes in the source, and a rule that does not parse while
+  you type shows what is wrong in the form instead of closing the app.
+
 ## 0.1.0-beta.14
 
 - The rule editor is quicker to use and more compact. Paste the link of a search and write the same search to try:

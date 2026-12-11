@@ -170,7 +170,7 @@ object Assist {
         val command = (listOf(trigger) + words.drop(1)).joinToString(" ")
         val rest = words.drop(1)
         var link = Regex("https://[^\\s\"'`<>\\\\]+").find(answer)?.value?.trimEnd('.', ',', ';') ?: return null
-        link = link.replace(Regex("\\{[^}]*}"), "{q}")
+        link = link.replace(Regex("\\{[^}]*\\}"), "{q}")
         var sep: String? = null
         if (rest.isNotEmpty() && "{q}" !in link) {
             for (s in SEPARATORS) {

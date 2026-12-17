@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The home screen search bar: one tap opens the input box with the keyboard up. The bar has a fixed height,
+  The home screen search bar: one tap opens the input box with the keyboard up. The text is a greyed command,
+  set by SearchWidget, like the placeholder in the box. The bar has a fixed height,
   centred in the cell, so it stays a slim search field however tall the launcher makes the cell.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -25,14 +26,16 @@
             android:src="@drawable/widget_icon" />
 
         <TextView
+            android:id="@+id/widget_text"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:fontFamily="monospace"
+            android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/widget_hint"
-            android:textColor="@color/widget_text"
+            android:textColor="@color/widget_hint"
             android:textSize="15sp" />
     </LinearLayout>
 </FrameLayout>

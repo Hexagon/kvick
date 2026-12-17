@@ -1,0 +1,1 @@
+Den tomma rutan visar kommandot du senast skrev för översta raden. Sökfältet på hemskärmen visar ett utgrått kommando i stället för "kvick…".

@@ -120,13 +120,23 @@ private fun Launcher(app: App, onHeight: (Int) -> Unit) {
     val store = app.store
     var text by remember { mutableStateOf("") }
     var results by remember { mutableStateOf(emptyList<Candidate>()) }
+    // A different command each time the box opens (as on Android); with the box empty, what was last typed for the
+    // preselected row, so the box says what Enter will run.
+    val hint = remember { store.hint() }
+    var topInput by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
 
     LaunchedEffect(Unit) { focus.requestFocus() }
     LaunchedEffect(text) {
-        results = withContext(Dispatchers.Default) { store.engine().suggest(text, System.currentTimeMillis()) }
+        val (found, input) = withContext(Dispatchers.Default) {
+            val engine = store.engine()
+            val found = engine.suggest(text, System.currentTimeMillis())
+            found to if (text.isBlank()) found.firstOrNull()?.let(engine::lastInput) else null
+        }
+        results = found
+        topInput = input
         selected = 0
     }
 
@@ -181,7 +191,7 @@ private fun Launcher(app: App, onHeight: (Int) -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
                         if (text.isEmpty()) {
-                            Text("gh croner", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), fontFamily = FontFamily.Monospace, fontSize = 20.sp)
+                            Text(topInput ?: hint ?: "gh croner", maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), fontFamily = FontFamily.Monospace, fontSize = 20.sp)
                         }
                         BasicTextField(
                             value = text,

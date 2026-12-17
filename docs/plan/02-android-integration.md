@@ -8,7 +8,7 @@ genomskinlig `Activity` där tangentbordet redan är uppe.
 | 1 | **Digital assistent** (`RoleManager.ROLE_ASSISTANT` + `VoiceInteractionService`) | 1 gest | Svep från nedre hörnet eller långtryck på hemknappen/strömknappen. Ersätter Gemini som standardassistent. **Detta är huvudvägen.** |
 | 2 | **Snabbinställningsruta** (`TileService`) | 2 | Svep ner och tryck. Fungerar på alla tillverkare. |
 | 3 | **Quick Tap / Back Tap** (Pixel, vissa ROM:ar) | 1 | Dubbeltryck på telefonens baksida öppnar appen. Kräver ingen kod. |
-| 4 | **Hemskärmswidget** | 1 | Ett sökfält i samma stil som Googles. Planerat: ett utgråat förslag (som platshållaren i rutan) i stället för texten "Kvick". Byts när Kvick har körts, och när widgeten uppdateras av systemet; ingen egen timer som drar batteri. |
+| 4 | **Hemskärmswidget** | 1 | Ett sökfält i samma stil som Googles, med ett utgråat förslag (som platshållaren i rutan) i stället för texten "Kvick". Byts när Kvick har körts, när historiken rensas och när widgeten uppdateras av systemet; ingen egen timer som drar batteri. |
 | 5 | **App-genvägar** (långtryck på ikonen) | 2 | Statiska genvägar till "Ny regel" och "Senaste". |
 | 6 | **`ACTION_PROCESS_TEXT`** | 2 | Markera text i valfri app, välj "Kvick" och kör den markerade texten som kommando. |
 | 7 | **Dela till Kvick** (`ACTION_SEND`) | 2 | Dela en URL och spara den som alias: "spara som `cr`". |

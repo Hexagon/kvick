@@ -7,7 +7,7 @@ Kvick is a command launcher for Android. Short commands start things: `gh croner
 settings. Kvick learns from how you use it and interprets everything on the device. An on-device language model
 (Gemini Nano, where available) only handles what the rules cannot.
 
-**Status:** stable on Android (0.1.1); a first preview on Windows. Linux and a Chrome/Edge extension come later, in this repo.
+**Status:** stable on Android (0.1.2); a first preview on Windows. Linux and a Chrome/Edge extension come later, in this repo.
 Website: [kvick.56k.guru](https://kvick.56k.guru).
 
 ## Quick install
@@ -21,7 +21,8 @@ Website: [kvick.56k.guru](https://kvick.56k.guru).
 3. Open Kvick once and pick a way to open it: the assistant gesture (recommended) or the home screen search bar.
 
 Requires Android 10 or later. For automatic updates, add `https://github.com/Hexagon/kvick` in
-[Obtainium](https://github.com/ImranR98/Obtainium) with **Include prereleases** on. Signature check and details:
+[Obtainium](https://github.com/ImranR98/Obtainium); releases from 0.1.0 are regular releases, so *Include prereleases*
+can stay off. Signature check and details:
 [kvick.56k.guru/download](https://kvick.56k.guru/download/).
 
 ### Windows (preview)

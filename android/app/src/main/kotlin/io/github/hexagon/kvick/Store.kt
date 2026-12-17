@@ -203,6 +203,8 @@ class Store private constructor(private val context: Context) {
         usage = Usage()
         write(usageFile, usage)
         engine = null
+        // The home screen bar may show a command from the history.
+        SearchWidget.refresh(context)
     }
 
     private inline fun <reified T> read(f: File): T? = try {

@@ -3,4 +3,6 @@
     <color name="ic_launcher_background">#FF1D2330</color>
     <color name="widget_bg">#F2EEF0F6</color>
     <color name="widget_text">#FF3A4150</color>
+    <!-- The greyed command in the bar, like a placeholder. -->
+    <color name="widget_hint">#FF5F6778</color>
 </resources>

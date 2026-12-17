@@ -35,7 +35,7 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [x] Förslag från historiken ord för ord, även triggern: `g h c` → `gh hexagon croner`, bäst matchning och sedan
   mest använt först ([03-architecture](docs/plan/03-architecture.md))
 - [x] Slumpad platshållare i inmatningsrutan, ur historik, alias och paketens exempel
-- [ ] Widgeten visar ett utgråat förslag i stället för "Kvick"
+- [x] Widgeten visar ett utgråat förslag i stället för "Kvick"
 - [x] Regeleditor i inställningarna (listor, formulär, testrad); `rules.toml` finns kvar som Avancerat
   ([04-rules](docs/plan/04-rules.md))
 - [ ] Import och export av regler, regelpaket från [kvick-rules](https://github.com/Hexagon/kvick-rules)

@@ -86,7 +86,11 @@ class LaunchActivity : ComponentActivity() {
     /** Leaving Kvick (home, another app, screen off) empties the box for next time; rotating the phone does not. */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) opening.value = Opening("", opening.value.id + 1)
+        if (!isChangingConfigurations) {
+            opening.value = Opening("", opening.value.id + 1)
+            // The home screen bar shows another command next time, from what was just run.
+            SearchWidget.refresh(this)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

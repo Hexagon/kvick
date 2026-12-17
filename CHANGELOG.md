@@ -2,8 +2,14 @@
 
 ## Unreleased
 
+## 0.1.2
+
 - With the input box empty, the placeholder is the command you last typed for the preselected row (`gh kvick` over
   hexagon/kvick), so it says what Enter will run. With no history yet, it is still a random command.
+- The home screen search bar shows a greyed command, picked like the placeholder in the input box, in place of
+  `kvick…`. It changes after you have used Kvick and when you clear the history, with no timer of its own.
+- Windows: the input box shows the same placeholder as on Android, a different command each time it opens, in place
+  of `gh croner` every time.
 
 ## 0.1.1
 

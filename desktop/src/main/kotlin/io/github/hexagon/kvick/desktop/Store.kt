@@ -2,6 +2,7 @@ package io.github.hexagon.kvick.desktop
 
 import io.github.hexagon.kvick.core.Candidate
 import io.github.hexagon.kvick.core.GithubRepoResolver
+import io.github.hexagon.kvick.core.Hint
 import io.github.hexagon.kvick.core.InstalledApp
 import io.github.hexagon.kvick.core.Kvick
 import io.github.hexagon.kvick.core.Registry
@@ -119,6 +120,12 @@ class Store(val dir: File = defaultDir()) {
             registry,
         )
     }
+
+    /** The placeholder in the input box: a command from the history, the shortcuts or the packs' examples. */
+    fun hint(): String? = runCatching {
+        val user = readRules().takeIf { it.isNotBlank() }?.let { RuleSet.parse(it) }
+        Hint.pick(packs.filter { it.pack?.name !in settings.disabledPacks }, user, usage)
+    }.getOrNull()
 
     fun readRules(): String = if (rulesFile.exists()) rulesFile.readText() else TEMPLATE
 

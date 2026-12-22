@@ -1,6 +1,6 @@
 # The store screenshots, taken of the real app in an emulator (android/fastlane/art/shoot.py). Runs by hand, and on a
-# pull request that changes how they are taken. Download the artifact to android/fastlane/art/screens/ and run
-# `node android/fastlane/art/frame.js` to add the captions.
+# pull request that changes how they are taken. Commits them to the branch it runs on (never main), in
+# android/fastlane/art/screens/. Then run `node android/fastlane/art/frame.js` to add the captions.
 name: screenshots
 on:
   workflow_dispatch:
@@ -8,16 +8,21 @@ on:
     paths: [android/fastlane/art/shoot.py, .github/workflows/screenshots.yml]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   shoot:
+    if: github.ref != 'refs/heads/main' && !github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     env:
+      ANDROID_AVD_HOME: /home/runner/avd
+      BRANCH: ${{ github.head_ref || github.ref_name }}
       IMAGE: system-images;android-36;google_apis;x86_64
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -31,22 +36,22 @@ jobs:
           (yes || true) | "$sdk/sdkmanager" --install emulator platform-tools "$IMAGE" > sdk.log 2>&1 &
           ./gradlew :android:app:assemblePlayDebug -Pkvick.versionName="$(sed -n 's/^## \([0-9].*\)/\1/p' CHANGELOG.md | head -1)"
           wait $! || { tail -20 sdk.log; exit 1; }
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$sdk/avdmanager" create avd -n shots -k "$IMAGE" -d pixel_7
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Take the screenshots
         run: |
           "$ANDROID_HOME/emulator/emulator" -avd shots -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
-          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 emulator.log; exit 1; }
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 emulator.log; exit 1; }
           adb shell wm size 1080x2160
           adb shell wm density 420
           sleep 20
-          python3 android/fastlane/art/shoot.py android/app/build/outputs/apk/play/debug/app-play-debug.apk shots
-      - uses: actions/upload-artifact@v4
+          python3 android/fastlane/art/shoot.py android/app/build/outputs/apk/play/debug/app-play-debug.apk android/fastlane/art/screens
+      - name: Commit them to the branch
         if: always()
-        with:
-          name: screenshots
-          path: |
-            shots
-            emulator.log
-          retention-days: 14
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/fastlane/art/screens
+          git diff --cached --quiet || { git commit -qm "Screenshots from the emulator"; git push origin "HEAD:refs/heads/$BRANCH"; }

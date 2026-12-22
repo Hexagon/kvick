@@ -1,0 +1,1 @@
+Rättar en krasch när Kvick öppnades med text: från menyn för markerad text, dela-menyn eller en webbsökning i en annan app.

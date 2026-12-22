@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.4
+
+- Kvick no longer closes when it is opened with text: from the menu for selected text, the share menu or another app's
+  web search. The list was read before the first results were in.
+
 ## 0.1.3
 
 - The privacy texts in the settings say exactly what Google's ML Kit, which runs the on-device model, may send Google:

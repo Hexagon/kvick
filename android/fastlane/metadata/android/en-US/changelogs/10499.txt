@@ -1,0 +1,1 @@
+Fixes a crash when Kvick was opened with text: from the menu for selected text, the share menu or another app's web search.

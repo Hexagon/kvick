@@ -121,7 +121,7 @@ def main():
         sh(demo + c)
 
     box("")  # The first opening loads the rules and shows the keyboard's own introduction, if any.
-    box("gh cr")
+    box("gh cr p")
     shot("1-github")
     box("a 7:30")
     shot("2-alarm")
@@ -141,6 +141,9 @@ def main():
     seed("rules.toml", BAR)
     sh(f"am start -W -n {PKG}/{CODE}.SettingsActivity")
     time.sleep(3)
+    # A lower screen, so there is less empty home screen between the bar and the dock.
+    sh("wm size 1080x1500")
+    time.sleep(5)
     tap("Opening Kvick")
     tap("Add the search bar to the home screen")
     tap("Add( to home screen| automatically)?")

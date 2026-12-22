@@ -3,22 +3,25 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
-const CAPTIONS = {
-  '1-github': ['A few letters, the right repository', 'Några bokstäver, rätt repo'],
-  '2-alarm': ['Alarms and timers in one line', 'Alarm och timer på en rad'],
-  '3-answer': ['Answers as you type', 'Svar medan du skriver'],
-  '4-apps': ['Open any app by name', 'Öppna appar med namnet'],
-  '5-rules': ['Make your own commands', 'Gör egna kommandon'],
-  '6-home': ['Right on your home screen', 'Direkt på hemskärmen'],
+// The captions, and the part of the screen to show, in its pixels: from and to. The input box and the keyboard are cut
+// out of the screen at full size, without the home screen above them.
+const SHOTS = {
+  '1-github': { text: ['A few letters,<br>the right repository', 'Några bokstäver,<br>rätt repo'], from: 770, to: 2160 },
+  '2-alarm': { text: ['Alarms and timers<br>in one line', 'Alarm och timer<br>på en rad'], from: 770, to: 2160 },
+  '3-answer': { text: ['Answers<br>as you type', 'Svar<br>medan du skriver'], from: 770, to: 2160 },
+  '4-apps': { text: ['Open any app<br>by name', 'Öppna appar<br>med namnet'], from: 770, to: 2160 },
+  '5-rules': { text: ['Make your own commands', 'Gör egna kommandon'], from: 290, to: 1900 },
+  '6-home': { text: ['Right on<br>your home screen', 'Direkt<br>på hemskärmen'], from: 100, to: 1500 },
 };
 const LANGS = ['en-US', 'sv-SE'];
 
-const page = (img, caption) => `<!doctype html><html><head><style>
-body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#1D2330;color:#F3F4F6;font-family:Inter;text-align:center}
-h1{margin:0;height:250px;display:flex;align-items:center;justify-content:center;font-size:58px;font-weight:700;letter-spacing:-1.5px}
-h1::before{content:'>';color:#5EEAD4;margin-right:22px;font-family:'JetBrains Mono'}
-img{display:block;margin:0 auto;height:1610px;border-radius:44px;box-shadow:0 0 0 10px #0B0E14,0 0 0 12px #343C4F}
-</style></head><body><h1>${caption}</h1><img src="data:image/png;base64,${img}"></body></html>`;
+// The image stands on the bottom edge, and the caption has what is left above it.
+const page = (img, text, from, to) => `<!doctype html><html><head><style>
+body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#1D2330;color:#F3F4F6;font-family:Inter;display:flex;flex-direction:column}
+h1{margin:0;flex:1;display:flex;align-items:center;padding:0 72px;font-size:84px;line-height:1.12;font-weight:700;letter-spacing:-2.5px}
+h1::before{content:'>';color:#5EEAD4;margin-right:36px;font-family:'JetBrains Mono';align-self:center}
+div{height:${to - from}px;background:url(data:image/png;base64,${img}) 0 -${from}px;border-radius:56px 56px 0 0;box-shadow:0 0 0 2px #343C4F}
+</style></head><body><h1><span>${text}</span></h1><div></div></body></html>`;
 
 (async () => {
   const b = await chromium.launch();
@@ -27,9 +30,9 @@ img{display:block;margin:0 auto;height:1610px;border-radius:44px;box-shadow:0 0 
     const out = path.join(__dirname, '../metadata/android', lang, 'images/phoneScreenshots');
     fs.rmSync(out, { recursive: true, force: true });
     fs.mkdirSync(out, { recursive: true });
-    for (const [n, name] of Object.keys(CAPTIONS).entries()) {
+    for (const [n, name] of Object.keys(SHOTS).entries()) {
       const img = fs.readFileSync(path.join(__dirname, 'screens', name + '.png')).toString('base64');
-      await p.setContent(page(img, CAPTIONS[name][i]), { waitUntil: 'load' });
+      await p.setContent(page(img, SHOTS[name].text[i], SHOTS[name].from, SHOTS[name].to), { waitUntil: 'load' });
       await p.evaluate(() => document.fonts.ready);
       await p.screenshot({ path: path.join(out, `${n + 1}.jpg`), type: 'jpeg', quality: 92 });
     }

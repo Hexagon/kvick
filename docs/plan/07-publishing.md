@@ -80,8 +80,10 @@ Kontrollerat mot Googles sidor 2026-12-22. Texterna finns i `android/fastlane/me
    Googles hybridnyckel (kvantsäker) och att nyckeln inte kan återställas om den tappas bort. Valet
    [kan ändras](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en) fram till första
    releasen i öppet test eller produktion, men testare får då installera om.
-3. **Paketnamnet:** kontrollera på sidan *Android developer verification* att `guru.k56.kvick` står som registrerat.
-   Får appen en Google-nyckel i punkt 2 ska båda nycklarna vara registrerade.
+3. **Paketnamnet, före punkt 1:** Play Console skapar inte appen förrän `guru.k56.kvick` är registrerat på sidan
+   *Android developer verification → Package names* med nyckelns SHA-256. Vill Google ha en APK som bevis: lägg
+   kodsnutten i secreten `KVICK_ADI_REGISTRATION`, kör workflowen `register-package` och ladda upp APK:n från
+   artefakten. Får appen en Google-nyckel i punkt 2 ska båda nycklarna vara registrerade.
 4. **App content** (under *Policy and programs*):
    - *Privacy policy:* `https://kvick.56k.guru/privacy/`
    - *App access:* allt går att nå utan inloggning.

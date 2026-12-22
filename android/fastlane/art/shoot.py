@@ -148,9 +148,10 @@ def main():
     tap("Add the search bar to the home screen")
     tap("Add( to home screen| automatically)?")
     # The launcher frames a new widget, to resize it, until something else is touched.
-    for key in ("HOME", "APP_SWITCH", "HOME"):
-        sh(f"input keyevent {key}")
-        time.sleep(3)
+    sh("input keyevent HOME")
+    time.sleep(3)
+    sh("input tap 540 850")
+    time.sleep(3)
     shot("6-home")
 
 

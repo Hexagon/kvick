@@ -6,12 +6,12 @@ const path = require('path');
 // The captions, and the part of the screen to show, in its pixels: from and to. The input box and the keyboard are cut
 // out of the screen at full size, without the home screen above them.
 const SHOTS = {
-  '1-github': { text: ['A few letters,<br>the right repository', 'Några bokstäver,<br>rätt repo'], from: 770, to: 2160 },
+  '1-github': { text: ['A few letters,<br>the right repository', 'Några bokstäver,<br>rätt repo'], from: 610, to: 2160 },
   '2-alarm': { text: ['Alarms and timers<br>in one line', 'Alarm och timer<br>på en rad'], from: 770, to: 2160 },
   '3-answer': { text: ['Answers<br>as you type', 'Svar<br>medan du skriver'], from: 770, to: 2160 },
   '4-apps': { text: ['Open any app<br>by name', 'Öppna appar<br>med namnet'], from: 770, to: 2160 },
   '5-rules': { text: ['Make your own commands', 'Gör egna kommandon'], from: 290, to: 1900 },
-  '6-home': { text: ['Right on<br>your home screen', 'Direkt<br>på hemskärmen'], from: 100, to: 1500 },
+  '6-home': { text: ['Right on<br>your home screen', 'Direkt<br>på hemskärmen'], from: 0, to: 1500 },
 };
 const LANGS = ['en-US', 'sv-SE'];
 

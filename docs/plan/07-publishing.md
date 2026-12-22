@@ -51,21 +51,22 @@ Kvick.
 ## Fastlane-metadata
 
 - Fastlane-metadata (`android/fastlane/metadata/android/en-US/` och `sv-SE/`) används av F-Droid. Titel, beskrivningar, changelogs, ikon (`images/icon.png`) och feature graphic
-  (`images/featureGraphic.png`, ritas om med `node android/fastlane/art/shot.js`) och fem
-  skärmdumpar från en Galaxy S26 (`images/phoneScreenshots/`: `gh`-träffar, `npm croner`, widgeten, inställningarna
-  och modellsidan) finns. Play rekommenderar en ren statusrad (fullt batteri, inga notiser). Ett inline-svar och regeleditorn vore bra att lägga till.
+  (`images/featureGraphic.png`, ritas om med `node android/fastlane/art/shot.js`) finns.
+- Skärmdumparna (`images/phoneScreenshots/`, sex per språk) tas av den riktiga appen i en emulator med neutrala
+  exempeldata: workflowen `screenshots` kör `android/fastlane/art/shoot.py` och lägger bilderna i
+  `android/fastlane/art/screens/` på grenen. `node android/fastlane/art/frame.js` lägger på rubrikerna.
 
 ## Steg 3–4: Google Play
 
 Kontrollerat mot Googles sidor 2026-12-22. Texterna finns i `android/fastlane/metadata/android/` (`en-US` och
-`sv-SE`): titel, kort och lång beskrivning, och changelog per versionCode (`changelogs/10399.txt` för 0.1.3).
+`sv-SE`): titel, kort och lång beskrivning, och changelog per versionCode (`changelogs/10499.txt` för 0.1.4).
 
 | Krav | Kvick |
 |---|---|
 | [targetSdk](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en) minst 36 sedan 2026-08-31 | 37 |
 | Signerad AAB, stigande versionCode | `kvick-<version>.aab` i varje release |
 | 16 kB minnessidor | uppfyllt (`libandroidx.graphics.path.so`, det enda inbyggda biblioteket) |
-| [Bilder](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en) | ikon 512×512 med alfa, feature graphic 1024×500 utan, fem skärmdumpar (1080×2340, högst 2,3:1) |
+| [Bilder](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en) | ikon 512×512 med alfa, feature graphic 1024×500 utan, sex skärmdumpar per språk (1080×1920, 9:16) |
 | Titel 30, kort beskrivning 80, lång 4000 tecken | uppfyllt på båda språken |
 
 ### Play Console steg för steg
@@ -90,7 +91,7 @@ Kontrollerat mot Googles sidor 2026-12-22. Texterna finns i `android/fastlane/me
    - *Target audience:* 18+ (eller 13+). Välj inte under 13, då gäller Families-reglerna.
    - *Government apps, Financial features, Health, News:* nej.
    - *Data safety:* se nedan.
-5. **Butikssida:** texterna och bilderna ovan. Svenska under *Manage translations*; bilderna ärvs från engelskan.
+5. **Butikssida:** texterna och bilderna ovan. Svenska texter och skärmdumpar under *Manage translations*.
    Kategori *Productivity*, e-post för kontakt (visas publikt), webbplats `https://kvick.56k.guru`.
 6. **Internt test:** ladda upp AAB:n från GitHub-releasen. Kontrollera gest, widget, timer, alarm och modellstatus.
 7. **Slutet test:** personliga konton skapade efter 2023-11-13 måste ha

@@ -31,7 +31,7 @@ img{display:block;margin:0 auto;height:1610px;border-radius:44px;box-shadow:0 0 
       const img = fs.readFileSync(path.join(__dirname, 'screens', name + '.png')).toString('base64');
       await p.setContent(page(img, CAPTIONS[name][i]), { waitUntil: 'load' });
       await p.evaluate(() => document.fonts.ready);
-      await p.screenshot({ path: path.join(out, `${n + 1}.png`) });
+      await p.screenshot({ path: path.join(out, `${n + 1}.jpg`), type: 'jpeg', quality: 92 });
     }
   }
   await b.close();

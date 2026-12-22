@@ -116,6 +116,7 @@ def main():
     demo = "am broadcast -a com.android.systemui.demo -e command "
     for c in ("enter", "clock -e hhmm 0930", "battery -e level 100 -e plugged false",
               "network -e wifi show -e level 4 -e fully true", "network -e mobile hide",
+              "network -e satellite hide",
               "notifications -e visible false"):
         sh(demo + c)
 
@@ -143,8 +144,10 @@ def main():
     tap("Opening Kvick")
     tap("Add the search bar to the home screen")
     tap("Add( to home screen| automatically)?")
-    sh("input keyevent HOME")
-    time.sleep(3)
+    # The launcher frames a new widget, to resize it, until something else is touched.
+    for key in ("HOME", "APP_SWITCH", "HOME"):
+        sh(f"input keyevent {key}")
+        time.sleep(3)
     shot("6-home")
 
 

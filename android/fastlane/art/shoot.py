@@ -86,6 +86,9 @@ def box(text):
     sh(f"am start -W -n {PKG}/{CODE}.LaunchActivity -a android.intent.action.PROCESS_TEXT -t text/plain "
        f"--es android.intent.extra.PROCESS_TEXT '{text}'")
     time.sleep(5)
+    crash = sh("logcat -d -b crash")
+    if PKG in crash:
+        raise SystemExit("Kvick crashed:\n" + crash)
 
 
 def main():

@@ -16,9 +16,9 @@ Det du väljer hamnar högre nästa gång. Förkorta hela kommandot: <i>g h c</i
 Skapa kommandon i ett formulär i inställningarna, med kommandon att testa dem med, eller redigera rules.toml direkt. Standardpaketen kan stängas av ett och ett.
 
 <b>Integritet</b>
-Inget konto, ingen statistik, inga annonser. Det du skriver och det Kvick lär sig stannar på telefonen. Det enda nätverksanropet är det valfria repo-indexet från GitHub, för de ägare du anger.
+Inget konto, inga annonser, ingen egen statistik. Det du skriver och det Kvick lär sig stannar på telefonen. Kvick gör själv ett enda nätverksanrop: det valfria repo-indexet från GitHub, för det användarnamn eller de ägare du anger.
 
 <b>AI på enheten</b>
-På telefoner med Gemini Nano hjälper modellen på enheten till när reglerna inte kan avgöra, och gör fritext till ett kommando när du tryckt Enter (<i>väck mig halv sju</i> → <i>a 6:30</i>). Den körs aldrig medan du skriver, och inget skickas någonstans.
+På telefoner med Gemini Nano hjälper modellen på enheten till när reglerna inte kan avgöra, och gör fritext till ett kommando när du tryckt Enter (<i>väck mig halv sju</i> → <i>a 6:30</i>). Den körs aldrig medan du skriver, och dina ord skickas ingenstans. Googles ML Kit, som kör modellen, kan skicka diagnostik om sin egen användning till Google, aldrig dina kommandon.
 
 Öppen källkod (GPL-3.0): https://github.com/Hexagon/kvick

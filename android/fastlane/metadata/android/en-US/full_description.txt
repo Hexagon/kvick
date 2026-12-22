@@ -16,9 +16,9 @@ What you pick moves up next time. Abbreviate the whole command: <i>g h c</i> fin
 Make commands in a form in the settings, with commands to try them with, or edit rules.toml directly. Default packs can be turned off one by one.
 
 <b>Private by design</b>
-No account, no analytics, no ads. What you type and what Kvick learns stays on the phone. The only network call is the optional GitHub repository index, for the owners you enter.
+No account, no ads, no analytics of its own. What you type and what Kvick learns stays on the phone. Kvick itself makes one network call: the optional GitHub repository index, for the user name or owners you enter.
 
 <b>On-device AI</b>
-On phones with Gemini Nano, the on-device model helps when the rules cannot decide, and turns free text into a command after you press Enter (<i>wake me at half past six</i> → <i>a 6:30</i>). It never runs while you type, and nothing is sent anywhere.
+On phones with Gemini Nano, the on-device model helps when the rules cannot decide, and turns free text into a command after you press Enter (<i>wake me at half past six</i> → <i>a 6:30</i>). It never runs while you type, and your words are not sent anywhere. Google's ML Kit, which runs the model, may send Google diagnostics about its own use, never your commands.
 
 Open source (GPL-3.0): https://github.com/Hexagon/kvick

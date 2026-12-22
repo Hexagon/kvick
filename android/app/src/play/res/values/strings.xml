@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The Play build uses Google's ML Kit for the on-device model, and ML Kit reports API usage metrics to Google. -->
-    <string name="privacy_text">Everything Kvick learns stays on this phone: what you type, what you choose and your rules. Kvick has no account, no analytics and no ads. The on-device model runs through Google\'s ML Kit, which may send Google anonymous metrics about its own use (not your commands); the F-Droid build has no Google code at all.</string>
+    <!-- The Play build uses Google's ML Kit for the on-device model, and ML Kit sends Google diagnostics about its own use. -->
+    <string name="privacy_text">Everything Kvick learns stays on this phone: what you type, what you choose and your rules. Kvick has no account, no ads and no analytics of its own. The on-device model runs through Google\'s ML Kit, which may send Google diagnostics about its own use: phone model, app version, an installation ID, performance and errors, but not your commands. The F-Droid build has no Google code at all.</string>
 </resources>

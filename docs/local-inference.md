@@ -107,8 +107,8 @@ Kvick vidare till regelförslaget nedan.
 | Android, `foss`-bygget (F-Droid) | Ingen ännu. Planen är en liten öppen modell (Gemma via LiteRT-LM) som användaren själv laddar ner. | Planerat |
 | Desktop och webbläsare | Gränssnittet `LocalModel` är detsamma. Implementationen följer plattformen. | Senare |
 
-Integritet: allt körs på enheten. Play-byggets ML Kit kan skicka anonym statistik om sin egen användning till
-Google. Den innehåller inte dina kommandon. F-Droid-bygget innehåller ingen Google-kod.
+Integritet: allt körs på enheten. Play-byggets ML Kit kan skicka diagnostik om sin egen användning till
+Google (telefonmodell, appversion, ett installations-id, prestanda och fel), men inte dina kommandon. F-Droid-bygget innehåller ingen Google-kod.
 
 ## Stänga av
 

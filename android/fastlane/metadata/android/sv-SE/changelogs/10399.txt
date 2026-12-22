@@ -1,0 +1,1 @@
+Integritetstexterna säger nu exakt vad Googles ML Kit, som kör modellen på enheten, kan skicka. Inget annat är ändrat.

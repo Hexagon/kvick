@@ -19,11 +19,11 @@ F-Droid-granskning) pågår parallellt.
 
 - [x] **Paketnamn (app-id): `guru.k56.kvick`.** Det kan aldrig ändras. `56k.guru` baklänges är ogiltigt, eftersom
       varje del måste börja med en bokstav. Kodens paket (`namespace`) är fortfarande `io.github.hexagon.kvick`.
-- [ ] **Uppladdningsnyckel:**
+- [x] **Uppladdningsnyckel:**
       `keytool -genkeypair -v -keystore upload.jks -alias kvick -keyalg RSA -keysize 4096 -validity 10000`.
       Spara nyckeln och lösenorden på två ställen, till exempel i en lösenordshanterare och offline. Utan nyckeln går
       det inte att uppdatera APK:er som installerats från GitHub eller F-Droid.
-- [ ] Lägg in GitHub-secrets i kvick: `KVICK_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `KVICK_KEYSTORE_PASSWORD`,
+- [x] Lägg in GitHub-secrets i kvick: `KVICK_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `KVICK_KEYSTORE_PASSWORD`,
       `KVICK_KEY_ALIAS`, `KVICK_KEY_PASSWORD`.
 - [ ] **Android-utvecklarverifiering.** Google kräver nu verifierad identitet även för appar som installeras utanför
       Play på certifierade telefoner. Kravet införs stegvis per land 2026 och ska gälla globalt 2027. Registrera dig i
@@ -31,8 +31,8 @@ F-Droid-granskning) pågår parallellt.
       Gör det innan första publika release, så att sideload-användare inte blockeras senare.
 - [x] **Licens:** GPL-3.0-or-later för hela repot (`LICENSE` i roten), även `core/`. F-Droid granskar
       licenserna för allt som byggs in.
-- [ ] **Integritetspolicy** på `kvick.56k.guru/privacy/`. Play kräver en URL. Innehåll: ingen insamling, data
-      stannar på enheten, GitHub API-anrop bara för angivna ägare, och ML Kit-statistik i Play-bygget.
+- [x] **Integritetspolicy** på `kvick.56k.guru/privacy/`. Play kräver en URL. Innehåll: ingen insamling, data
+      stannar på enheten, GitHub API-anrop bara för angivna ägare, och ML Kits diagnostik i Play-bygget.
 
 ## Steg 1: GitHub Releases + Obtainium
 
@@ -53,67 +53,94 @@ Kvick.
 - Fastlane-metadata (`android/fastlane/metadata/android/en-US/` och `sv-SE/`) används av F-Droid. Titel, beskrivningar, changelogs, ikon (`images/icon.png`) och feature graphic
   (`images/featureGraphic.png`, ritas om med `node android/fastlane/art/shot.js`) och fem
   skärmdumpar från en Galaxy S26 (`images/phoneScreenshots/`: `gh`-träffar, `npm croner`, widgeten, inställningarna
-  och modellsidan) finns. Ett inline-svar och regeleditorn vore bra att lägga till.
+  och modellsidan) finns. Play rekommenderar en ren statusrad (fullt batteri, inga notiser). Ett inline-svar och regeleditorn vore bra att lägga till.
 
 ## Steg 3–4: Google Play
 
-1. Skapa ett Play Console-konto. Det är ett personligt konto som kostar 25 USD en gång och kräver ID-verifiering.
-2. Skapa appen, slå på **Play App Signing** och ladda upp uppladdningsnyckelns certifikat.
-3. Butikssida på engelska plus svenska: titeln *Kvick – command launcher*, kort beskrivning (80 tecken), lång
-   beskrivning, ikon 512 px, feature graphic 1024×500 och 4–8 skärmdumpar.
-4. **Data safety:** ingen data samlas in och ingen delas. ML Kit: deklarera det enligt Googles vägledning för ML
-   Kit GenAI. Innehållsklassning (enkätsvar), målgrupp 18+ eller alla, inga annonser.
-5. **Internt test.** Ladda upp AAB:n från releasen och testa på egna telefoner: Pixel med Gemini Nano, en Samsung och
-   en telefon utan modell.
-6. **Slutet test.** Nya personliga konton måste ha **minst 12 testare i 14 dagar i följd** innan de får ansöka om
-   produktion. Rekrytera via sajten, Murmo, GitHub och Mastodon. Använd en Google-grupp som testlista.
-7. Ansök om **produktion** och svara på Googles frågor om testet. Släpp först stegvis, till exempel 20 %.
-8. Därefter: varje tagg laddas upp till internt spår och befordras manuellt. Automatisering med Gradle Play Publisher
-   eller `r0adkll/upload-google-play` och ett service account görs när flödet har satt sig.
+Kontrollerat mot Googles sidor 2026-12-22. Texterna finns i `android/fastlane/metadata/android/` (`en-US` och
+`sv-SE`): titel, kort och lång beskrivning, och changelog per versionCode (`changelogs/10399.txt` för 0.1.3).
 
-### Play Console steg för steg (0.1.0)
+| Krav | Kvick |
+|---|---|
+| [targetSdk](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en) minst 36 sedan 2026-08-31 | 37 |
+| Signerad AAB, stigande versionCode | `kvick-<version>.aab` i varje release |
+| 16 kB minnessidor | uppfyllt (`libandroidx.graphics.path.so`, det enda inbyggda biblioteket) |
+| [Bilder](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en) | ikon 512×512 med alfa, feature graphic 1024×500 utan, fem skärmdumpar (1080×2340, högst 2,3:1) |
+| Titel 30, kort beskrivning 80, lång 4000 tecken | uppfyllt på båda språken |
 
-Texterna finns i `android/fastlane/metadata/android/` (`en-US` och `sv-SE`): titel, kort och lång beskrivning och
-changelog per versionCode (`changelogs/10099.txt` för 0.1.0). Klistra in dem i Play Console; F-Droid läser samma
-filer.
+### Play Console steg för steg
 
 1. **Skapa appen:** *Create app*, namn *Kvick – command launcher*, standardspråk English (United States), *App*,
    *Free*. Gratis kan inte ändras till betald senare.
-2. **Signering:** *Test and release → App integrity → Play App Signing*: låt Google hantera appsigneringsnyckeln och
-   registrera uppladdningsnyckeln (samma `upload.jks` som release-workflowen använder). Första AAB:n som laddas upp
-   bestämmer uppladdningsnyckeln.
-3. **Ladda upp:** tagga `v0.1.0` och vänta på release-workflowen. Hämta `kvick-0.1.0.aab` från GitHub-releasen och
-   ladda upp den till *Internal testing*. versionCode är 10099. Varje uppladdning måste ha en högre kod än förra,
-   och workflowen räknar ut den ur taggen: betan räknas med, och en stabil version får 99.
+2. **Signering, före testerna:** standard är att Google skapar en ny appsigneringsnyckel. Då får Play-versionen en
+   annan signatur än APK:erna på GitHub, och den som byter kanal måste avinstallera först. **Välj i stället att
+   lämna en kopia av nyckeln i `upload.jks`** på sidan *Play app signing*. Då har Play, GitHub och Obtainium samma
+   signatur, och den nyckel som paketnamnet är registrerat med gäller överallt. Priset är att appen inte får
+   Googles hybridnyckel (kvantsäker) och att nyckeln inte kan återställas om den tappas bort. Valet
+   [kan ändras](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en) fram till första
+   releasen i öppet test eller produktion, men testare får då installera om.
+3. **Paketnamnet:** kontrollera på sidan *Android developer verification* att `guru.k56.kvick` står som registrerat.
+   Får appen en Google-nyckel i punkt 2 ska båda nycklarna vara registrerade.
 4. **App content** (under *Policy and programs*):
    - *Privacy policy:* `https://kvick.56k.guru/privacy/`
    - *App access:* allt går att nå utan inloggning.
    - *Ads:* inga.
-   - *Content rating:* enkäten, kategori *Utility/Productivity*, inget våld, ingen användargenererad delning →
-     förväntat *Everyone/PEGI 3*.
+   - *Content rating:* kategori *Utility/Productivity*, nej på alla innehållsfrågor. Appen delar inget mellan
+     användare. Förväntat *Everyone/PEGI 3*.
    - *Target audience:* 18+ (eller 13+). Välj inte under 13, då gäller Families-reglerna.
-   - *Data safety:* ingen data samlas in och ingen delas. Kontrollera två saker mot Googles definitioner: (a)
-     GitHub-ägare som användaren själv anger skickas till `api.github.com` för att hämta publika repon, och (b) ML
-     Kit GenAI (play-bygget) kan skicka anonym användningsstatistik till Google; följ ML Kits egen
-     datadeklaration. Kryptering under överföring: ja (HTTPS). Radering: all data ligger på enheten och raderas med
-     appen.
    - *Government apps, Financial features, Health, News:* nej.
-5. **Butikssida** (*Grow users → Store presence → Main store listing*): texterna ovan, ikon 512×512 px (32-bit PNG),
-   feature graphic 1024×500 och minst 2 (helst 4–8) skärmdumpar från telefonen: inmatningsrutan med träffar,
-   ett inline-svar, regeleditorn och inställningarna. Lägg till svenska under *Manage translations*.
-   Kategori *Productivity*, e-post för kontakt, webbplats `https://kvick.56k.guru`.
-6. **Internt test:** lägg till dig själv som testare, installera via länken och kontrollera gest, widget, timer,
-   alarm och modellstatus.
-7. **Slutet test:** skapa ett *Closed testing*-spår med en Google-grupp som testlista, befordra samma version och
-   få **minst 12 testare att vara med i 14 dagar i följd**. Det krävs för personliga konton innan produktion.
-8. **Produktion:** *Apply for production* när testet är klart, svara på frågorna om testet och släpp stegvis
-   (till exempel 20 %).
+   - *Data safety:* se nedan.
+5. **Butikssida:** texterna och bilderna ovan. Svenska under *Manage translations*; bilderna ärvs från engelskan.
+   Kategori *Productivity*, e-post för kontakt (visas publikt), webbplats `https://kvick.56k.guru`.
+6. **Internt test:** ladda upp AAB:n från GitHub-releasen. Kontrollera gest, widget, timer, alarm och modellstatus.
+7. **Slutet test:** personliga konton skapade efter 2023-11-13 måste ha
+   [minst 12 testare anslutna 14 dagar i följd](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)
+   innan de får ansöka om produktion. Använd en Google-grupp som testlista. Rekrytera via sajten, Murmo, GitHub och
+   Mastodon. Samla synpunkter: ansökan frågar hur testarna använde appen, vad de tyckte och vad som ändrades.
+8. **Produktion:** *Apply for production*, och släpp stegvis, till exempel 20 %. Därefter laddas varje tagg upp till
+   internt spår och befordras för hand.
+
+### Data safety
+
+Svara **ja** på att appen samlar in data. "Collect" betyder enligt
+[Google](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) allt som skickas från
+enheten, även av ett SDK. Underlaget för ML Kit är
+[Googles egen redovisning](https://developers.google.com/ml-kit/android-data-disclosure).
+
+| Datatyp i formuläret | Vad | Insamlad | Delad | Valfri | Syfte |
+|---|---|---|---|---|---|
+| *Personal info → User IDs* | GitHub-namnet eller ägarna som användaren anger, till `api.github.com` | ja | nej, användaren begär det själv | ja | App functionality |
+| *Device or other IDs* | ML Kit: id per installation | ja | nej | nej | Analytics |
+| *App info and performance → Diagnostics* | ML Kit: telefonmodell, appversion, svarstider, felkoder | ja | nej | nej | Analytics |
+| *App activity → App interactions* | ML Kit: vilka av dess funktioner som anropas | ja | nej | nej | Analytics |
+
+- ML Kit-raderna är *required*, eftersom ML Kit startar med appen och inställningssidan frågar efter modellens status
+  även när modellen är avstängd.
+- *Encrypted in transit:* ja (HTTPS). *Ephemeral:* nej. *Account creation:* appen har inga konton.
+- *Request deletion:* nej. Kvick har ingen server och kan inte radera det som ML Kit skickat till Google.
+- *Installed apps* deklareras inte: listan lämnar aldrig enheten.
+- Ändras nätverksanrop eller SDK:er, ändra här, i formuläret och i `kvick-site/src/privacy.md`.
+
+### Behörigheter
+
+Ingen av dem kräver ett särskilt formulär i Play Console.
+
+| Behörighet | Varför |
+|---|---|
+| `INTERNET` | Repo-indexet från GitHub, och ML Kit |
+| `ACCESS_NETWORK_STATE` | Läggs till av ML Kit |
+| `SET_ALARM` | `t 10m` och `a 7:30` i telefonens klockapp |
+| `com.google.android.apps.aicore.service.BIND_SERVICE` | Läggs till av ML Kit, för Gemini Nano |
+
+Appar hittas med `<queries>` för startikoner, inte `QUERY_ALL_PACKAGES`.
 
 Policyfrågor att förbereda svar på:
 - **ACTION_ASSIST / assistentroll:** Kvick är en "digital assistant app" enligt användarens eget val. Ingen
   röstinspelning, inga tillgänglighetstjänster.
-- **SET_ALARM:** används bara för `t 10m` (timer).
-- **targetSdk:** Play kräver senaste API-nivån senast cirka ett år efter dess release. Uppdatera årligen.
+- **AI-genererat innehåll:** modellen väljer bland Kvicks egna träffar eller föreslår ett kommando. Det är ingen
+  chatt- eller bildtjänst, och [policyn](https://support.google.com/googleplay/android-developer/answer/14094294?hl=en)
+  undantar appar där AI förbättrar en befintlig funktion.
+- **targetSdk:** kravet höjs varje år i augusti. Uppdatera årligen.
 
 ## Steg 5: F-Droid
 

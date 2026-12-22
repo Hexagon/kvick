@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.3
+
+- The privacy texts in the settings say exactly what Google's ML Kit, which runs the on-device model, may send Google:
+  diagnostics with an installation ID, not "anonymous metrics", and never your commands. Nothing in what Kvick does
+  has changed.
+
 ## 0.1.2
 
 - With the input box empty, the placeholder is the command you last typed for the preselected row (`gh kvick` over

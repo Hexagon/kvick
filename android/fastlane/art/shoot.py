@@ -39,6 +39,14 @@ description = "Search OpenStreetMap"
 examples = [{ input = "osm stockholm", open = "https://www.openstreetmap.org/search?query=stockholm" }]
 """
 
+PACKS = [p.stem for p in (pathlib.Path(__file__).parents[3] / "rules/packs").glob("*.toml")]
+BAR = """[[rule]]
+trigger = "gh"
+args = "repo"
+open = "https://github.com/hexagon/{repo}"
+examples = [{ input = "gh croner", open = "https://github.com/hexagon/croner" }]
+"""
+
 
 def adb(*args, data=None, check=True):
     p = subprocess.run(["adb", *args], input=data, capture_output=True, timeout=120)
@@ -89,6 +97,8 @@ def box(text):
     crash = sh("logcat -d -b crash")
     if PKG in crash:
         raise SystemExit("Kvick crashed:\n" + crash)
+    sh("input keyevent MOVE_END")
+    time.sleep(1)
 
 
 def main():
@@ -123,8 +133,13 @@ def main():
     time.sleep(3)
     tap("Your rules")
     shot("5-rules")
-    sh("input keyevent BACK")
-    time.sleep(1)
+
+    # The bar shows a random command; with this as the only one, it is always the same.
+    sh(f"am force-stop {PKG}")
+    seed("settings.json", json.dumps({**SETTINGS, "disabledPacks": PACKS}))
+    seed("rules.toml", BAR)
+    sh(f"am start -W -n {PKG}/{CODE}.SettingsActivity")
+    time.sleep(3)
     tap("Opening Kvick")
     tap("Add the search bar to the home screen")
     tap("Add( to home screen| automatically)?")

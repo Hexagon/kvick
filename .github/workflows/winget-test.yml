@@ -18,7 +18,7 @@ jobs:
       - shell: pwsh
         run: |
           function Say($k, $v) { Write-Host "::notice title=$k::$((($v | Out-String).Trim() -replace '%','%25' -replace "`r",'' -replace "`n",'%0A'))" }
-          Install-PackageProvider NuGet -Force | Out-Null
+          $ErrorActionPreference = 'Continue'
           Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser
           Repair-WinGetPackageManager -Latest -Force -AllUsers
           winget settings --enable LocalManifestFiles

@@ -1,4 +1,4 @@
-# Temporary: tries the winget manifest on a real Windows machine. Removed before anything is merged.
+# Temporary: the MSI as a standard user, to see where Windows registers it. Removed before anything is merged.
 name: winget-test
 on:
   push:
@@ -8,35 +8,24 @@ permissions:
 jobs:
   test:
     runs-on: windows-2025
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
       - shell: pwsh
         run: |
-          $ErrorActionPreference = 'Continue'
-          $PSNativeCommandUseErrorActionPreference = $false
           function Say($k, $v) { Write-Host "::notice title=$k::$((($v | Out-String).Trim() -replace '%','%25' -replace "`r",'' -replace "`n",'%0A'))" }
-          function Arp { Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*, HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* -ErrorAction SilentlyContinue | Where-Object DisplayName -eq 'Kvick' }
-          $fail = 0
-          Install-PackageProvider NuGet -Force | Out-Null
-          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser
-          Repair-WinGetPackageManager -Latest -Force -AllUsers
-          Say version (winget --version)
-          winget settings --enable LocalManifestFiles
-          $o = winget validate winget-test --disable-interactivity; Say validate "exit $LASTEXITCODE`n$($o | Out-String)"; if ($LASTEXITCODE) { Say warning 'validate gave warnings or errors' }
-          $o = winget install --manifest winget-test --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
-          Say install "exit $LASTEXITCODE`n$(($o | Select-Object -Last 6) | Out-String)"; if ($LASTEXITCODE) { $fail = 1 }
-          $a = Arp; Say arp ($a | Select-Object DisplayName, DisplayVersion, Publisher, PSChildName, InstallLocation | Format-List | Out-String)
-          if (-not $a) { $fail = 1 }
-          $exe = Get-ChildItem "$env:LOCALAPPDATA", "$env:ProgramFiles" -Recurse -Filter Kvick.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($exe) {
-            $p = Start-Process $exe.FullName -PassThru; Start-Sleep 15
-            $alive = [bool](Get-Process Kvick -ErrorAction SilentlyContinue)
-            Say start "$($exe.FullName) running after 15 s: $alive"; if (-not $alive) { $fail = 1 }
-            Get-Process Kvick -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
-          } else { Say start 'Kvick.exe not found'; $fail = 1 }
-          $o = winget uninstall --manifest winget-test --silent --accept-source-agreements --disable-interactivity
-          Say uninstall "exit $LASTEXITCODE`n$(($o | Select-Object -Last 4) | Out-String)"; if ($LASTEXITCODE) { $fail = 1 }
-          Say left "ARP entry left: $([bool](Arp)); exe left: $($exe -and (Test-Path $exe.FullName))"
-          if (Arp) { $fail = 1 }
-          exit $fail
+          New-Item -ItemType Directory C:\t | Out-Null; icacls C:\t /grant 'Everyone:(OI)(CI)F' | Out-Null
+          Invoke-WebRequest https://github.com/Hexagon/kvick/releases/download/v0.1.4/kvick-0.1.4-windows.msi -OutFile C:\t\k.msi
+          $pw = ConvertTo-SecureString ("Aa1!" + [guid]::NewGuid()) -AsPlainText -Force
+          New-LocalUser kvicktest -Password $pw | Out-Null; Add-LocalGroupMember Users kvicktest
+          @'
+          $p = Start-Process msiexec -ArgumentList '/i C:\t\k.msi /qn /l*v C:\t\i.log' -Wait -PassThru
+          "admin: $(([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')); install exit $($p.ExitCode)"
+          foreach ($h in 'HKCU','HKLM') { "$h : " + [bool](Get-ItemProperty "${h}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -EA 0 | ? DisplayName -eq 'Kvick') }
+          "exe: " + (Test-Path "$env:LOCALAPPDATA\Kvick\Kvick.exe")
+          $p = Start-Process msiexec -ArgumentList '/x C:\t\k.msi /qn' -Wait -PassThru
+          "uninstall exit $($p.ExitCode); exe left: " + (Test-Path "$env:LOCALAPPDATA\Kvick\Kvick.exe")
+          '@ | Set-Content C:\t\u.ps1
+          $c = [pscredential]::new('kvicktest', $pw)
+          Start-Process powershell -Credential $c -LoadUserProfile -WorkingDirectory C:\t -ArgumentList '-NoProfile -ExecutionPolicy Bypass -Command "& C:\t\u.ps1 *> C:\t\o.txt"' -Wait
+          Say standard-user (Get-Content C:\t\o.txt -Raw)
+          Say log ((Select-String -Path C:\t\i.log -Pattern 'ALLUSERS|MSIINSTALLPERUSER|return value 3|Privileged' | Select-Object -First 12 -Expand Line) -join "`n")

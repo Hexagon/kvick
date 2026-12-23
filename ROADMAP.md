@@ -60,7 +60,7 @@ När en punkt är klar, bocka av den här i samma ändring.
 ## Fas 4 – Publicering
 - [ ] Webbplats och playground i [kvick-site](https://github.com/Hexagon/kvick-site) (kvick.56k.guru)
 - [ ] Följ [docs/plan/07-publishing.md](docs/plan/07-publishing.md)
-- [ ] Slutet Play-test (12 testare × 14 dagar). Rekrytera via Murmo, Mastodon och GitHub-följare.
+- [ ] Slutet Play-test (12 testare × 14 dagar), öppet sedan 2026-12-23. Rekrytera via Murmo, Mastodon och GitHub-följare.
 - [ ] Produktion på Play, ansökan till F-Droid
 
 ## Fas 5 – Windows ([docs/plan/09-windows.md](docs/plan/09-windows.md))

@@ -46,6 +46,7 @@ import kotlinx.coroutines.withContext
 
 private object Sub {
     const val ADVANCED = "advanced"
+    const val IMPORT = "import"
     const val NEW_ALIAS = "new-alias"
     const val ALIAS = "alias:"
     const val NEW_RULE = "new-rule"
@@ -53,8 +54,8 @@ private object Sub {
 }
 
 /**
- * "Your rules": shortcuts and commands as lists, each opening a form, the default commands to take over, and
- * rules.toml itself as Advanced. Same as on Android; the changes go through [RulesEditor].
+ * "Your rules": shortcuts and commands as lists, each opening a form, the default commands to take over, import and
+ * export, and rules.toml itself as Advanced. Same as on Android; the changes go through [RulesEditor].
  */
 @Composable
 fun RulesPage(app: App) {
@@ -62,20 +63,22 @@ fun RulesPage(app: App) {
     var sub by remember(draft) { mutableStateOf(if (draft != null) Sub.ADVANCED else null) }
     var text by remember(draft) { mutableStateOf(app.store.readRules()) }
     val toList: () -> Unit = { sub = null; app.rulesDraft = null; text = app.store.readRules() }
+    var imported by remember { mutableStateOf("") }
     val current = sub
     // Tighter than the other settings pages: lists and forms with many rows.
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { when {
         current == Sub.ADVANCED -> AdvancedPage(app, toList)
+        current == Sub.IMPORT -> ImportPage(app, text, imported, toList)
         current == Sub.NEW_ALIAS -> AliasForm(app, text, null, toList)
         current?.startsWith(Sub.ALIAS) == true -> AliasForm(app, text, current.removePrefix(Sub.ALIAS), toList)
         current == Sub.NEW_RULE -> RuleForm(app, text, null, toList)
         current?.startsWith(Sub.RULE) == true -> RuleForm(app, text, current.removePrefix(Sub.RULE).toIntOrNull(), toList)
-        else -> RulesList(app, text, { text = it }) { sub = it }
+        else -> RulesList(app, text, { text = it }, { imported = it; sub = Sub.IMPORT }) { sub = it }
     } }
 }
 
 @Composable
-private fun RulesList(app: App, text: String, setText: (String) -> Unit, open: (String) -> Unit) {
+private fun RulesList(app: App, text: String, setText: (String) -> Unit, review: (String) -> Unit, open: (String) -> Unit) {
     Heading("Your rules")
     val file = RulesEditor.read(text)
     if (file == null) {
@@ -108,6 +111,10 @@ private fun RulesList(app: App, text: String, setText: (String) -> Unit, open: (
     }
 
     DefaultCommands(app, text, q, setText)
+
+    EditorSection("Import and export")
+    Hint("Move your rules to another device, keep a copy, or add a pack or a friend's rules. You see what a file does before anything is added.")
+    TransferButtons(text, file.alias.isNotEmpty() || file.rule.isNotEmpty() || file.defaults.isNotEmpty(), review)
 
     EditorSection("Advanced")
     Column { EntryRow("rules.toml", "For what the forms do not cover, and for syncing. The forms keep its comments and order.") { open(Sub.ADVANCED) } }
@@ -370,7 +377,7 @@ private fun FormButtons(canSave: Boolean, onSave: () -> Unit, onDelete: (() -> U
 }
 
 @Composable
-private fun BackLink(text: String, onClick: () -> Unit) =
+internal fun BackLink(text: String, onClick: () -> Unit) =
     TextButton(onClick = onClick, contentPadding = PaddingValues(0.dp)) { Text(text) }
 
 @Composable

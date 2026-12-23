@@ -38,7 +38,10 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [x] Widgeten visar ett utgråat förslag i stället för "Kvick"
 - [x] Regeleditor i inställningarna (listor, formulär, testrad); `rules.toml` finns kvar som Avancerat
   ([04-rules](docs/plan/04-rules.md))
-- [ ] Import och export av regler, regelpaket från [kvick-rules](https://github.com/Hexagon/kvick-rules)
+- [x] Import och export av regler, även paketfiler, via fil, urklipp och dela, med förhandsgranskning
+  ([04-rules](docs/plan/04-rules.md))
+- [ ] Hämta regelpaket från [kvick-rules](https://github.com/Hexagon/kvick-rules) direkt i appen (kräver nätverk: fråga
+  först) och importera från en länk (`kvick://import`)
 - [x] Release på GitHub och Obtainium (betor)
 
 ## Fas 3 – Lokal intelligens

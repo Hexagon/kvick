@@ -82,8 +82,14 @@ object RulesEditor {
         return verify(lines.joinToString("\n")) { it.alias == file.alias - name && it.rule == file.rule }
     }
 
-    private fun aliasLine(lines: List<String>, name: String): Int? {
-        val start = lines.indexOfFirst { HEADER.matchEntire(it)?.let { m -> m.groupValues[1] == "alias" && !it.trim().startsWith("[[") } == true }
+    private fun aliasLine(lines: List<String>, name: String): Int? = keyLine(lines, "alias", name)
+
+    private fun tableHeader(lines: List<String>, table: String): Int =
+        lines.indexOfFirst { HEADER.matchEntire(it)?.let { m -> m.groupValues[1] == table && !it.trim().startsWith("[[") } == true }
+
+    /** The line of [name] in the table [table], or null. */
+    private fun keyLine(lines: List<String>, table: String, name: String): Int? {
+        val start = tableHeader(lines, table)
         if (start < 0) return null
         for (i in start + 1 until lines.size) {
             if (HEADER.matches(lines[i])) return null
@@ -92,6 +98,23 @@ object RulesEditor {
             if (key == name) return i
         }
         return null
+    }
+
+    // ---- Defaults ----
+
+    /** [text] with [key] set to [value] in `[defaults]`: in place, or added to the table, or in a new one at the end. */
+    fun setDefault(text: String, key: String, value: String): String {
+        val file = read(text) ?: throw RulesException("Your rules.toml has an error.")
+        val entry = "${tomlKey(key)} = ${str(value)}"
+        val lines = text.lines().toMutableList()
+        val at = keyLine(lines, "defaults", key)
+        val header = tableHeader(lines, "defaults")
+        val out = when {
+            at != null -> { lines[at] = entry; lines.joinToString("\n") }
+            header >= 0 -> { lines.add(header + 1, entry); lines.joinToString("\n") }
+            else -> text.trimEnd().let { if (it.isEmpty()) "" else "$it\n\n" } + "[defaults]\n$entry\n"
+        }
+        return verify(out) { it.defaults == file.defaults + (key to value) && it.alias == file.alias && it.rule == file.rule }
     }
 
     // ---- Rules ----

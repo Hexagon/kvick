@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Import and export under *Your rules*: save your rules to a file or share them, and import a file or pasted text, such
+  as a copy from another device, a friend's rules or a pack. You see what each part opens and what it would replace,
+  and pick what to add; nothing of yours is replaced unless you pick it. No new permissions. Also on Windows.
+
 ## 0.1.4
 
 - Kvick no longer closes when it is opened with text: from the menu for selected text, the share menu or another app's

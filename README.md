@@ -10,6 +10,12 @@ settings. Kvick learns from how you use it and interprets everything on the devi
 **Status:** stable on Android (0.1.4); a first preview on Windows. Linux and a Chrome/Edge extension come later, in this repo.
 Website: [kvick.56k.guru](https://kvick.56k.guru).
 
+> [!IMPORTANT]
+> **Android testers wanted.** Kvick is preparing a closed test on Google Play, and we need testers for at least 14 days.
+> Email the Google account you use in Google Play, and your country, to
+> [hexagon@56k.guru](mailto:hexagon@56k.guru?subject=Kvick%20tester) to be included.
+> The test has not opened yet. Until it does, install Kvick from GitHub.
+
 ## Quick install
 
 ### Android

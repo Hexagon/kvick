@@ -1,4 +1,4 @@
-# Temporary: the MSI as a standard user, to see where Windows registers it. Removed before anything is merged.
+# Temporary: upgrade 0.1.3 to 0.1.4 with winget, with and without Scope. Removed before anything is merged.
 name: winget-test
 on:
   push:
@@ -9,25 +9,23 @@ jobs:
   test:
     runs-on: windows-2025
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [with, without]
     steps:
+      - uses: actions/checkout@v4
       - shell: pwsh
         run: |
           function Say($k, $v) { Write-Host "::notice title=$k::$((($v | Out-String).Trim() -replace '%','%25' -replace "`r",'' -replace "`n",'%0A'))" }
-          New-Item -ItemType Directory C:\t | Out-Null; icacls C:\t /grant 'Everyone:(OI)(CI)F' | Out-Null
-          Invoke-WebRequest https://github.com/Hexagon/kvick/releases/download/v0.1.4/kvick-0.1.4-windows.msi -OutFile C:\t\k.msi
-          # Windows Server blocks MSI for standard users by default; Windows 10 and 11 do not.
-          reg add HKLM\Software\Policies\Microsoft\Windows\Installer /v DisableMSI /t REG_DWORD /d 0 /f
-          $pw = ConvertTo-SecureString ("Aa1!" + [guid]::NewGuid()) -AsPlainText -Force
-          New-LocalUser kvicktest -Password $pw | Out-Null; Add-LocalGroupMember Users kvicktest
-          @'
-          $p = Start-Process msiexec -ArgumentList '/i C:\t\k.msi /qn /l*v C:\t\i.log' -Wait -PassThru
-          "admin: $(([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')); install exit $($p.ExitCode)"
-          foreach ($h in 'HKCU','HKLM') { "$h : " + [bool](Get-ItemProperty "${h}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -EA 0 | ? DisplayName -eq 'Kvick') }
-          "exe: " + (Test-Path "$env:LOCALAPPDATA\Kvick\Kvick.exe")
-          $p = Start-Process msiexec -ArgumentList '/x C:\t\k.msi /qn' -Wait -PassThru
-          "uninstall exit $($p.ExitCode); exe left: " + (Test-Path "$env:LOCALAPPDATA\Kvick\Kvick.exe")
-          '@ | Set-Content C:\t\u.ps1
-          $c = [pscredential]::new('kvicktest', $pw)
-          Start-Process powershell -Credential $c -LoadUserProfile -WorkingDirectory C:\t -ArgumentList '-NoProfile -ExecutionPolicy Bypass -Command "& C:\t\u.ps1 *> C:\t\o.txt"' -Wait
-          Say standard-user (Get-Content C:\t\o.txt -Raw)
-          Say log ((Select-String -Path C:\t\i.log -Pattern 'ALLUSERS|MSIINSTALLPERUSER|return value 3|Privileged' | Select-Object -First 12 -Expand Line) -join "`n")
+          Install-PackageProvider NuGet -Force | Out-Null
+          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser
+          Repair-WinGetPackageManager -Latest -Force -AllUsers
+          winget settings --enable LocalManifestFiles
+          if ('${{ matrix.scope }}' -eq 'without') { $f = 'winget-test/Hexagon.Kvick.installer.yaml'; (Get-Content $f) -notmatch '^Scope:' | Set-Content $f }
+          Invoke-WebRequest https://github.com/Hexagon/kvick/releases/download/v0.1.3/kvick-0.1.3-windows.msi -OutFile k3.msi
+          Start-Process msiexec -ArgumentList '/i k3.msi /qn' -Wait
+          function V { (Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*, HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* -EA 0 | ? DisplayName -eq 'Kvick').DisplayVersion -join ',' }
+          $before = V
+          $o = winget upgrade --manifest winget-test --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          Say "upgrade ${{ matrix.scope }} scope" "$before -> $(V); exit $LASTEXITCODE; exe: $(Test-Path $env:LOCALAPPDATA\Kvick\Kvick.exe)`n$(($o | Select-Object -Last 5) | Out-String)"

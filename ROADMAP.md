@@ -69,7 +69,8 @@ När en punkt är klar, bocka av den här i samma ändring.
 - [x] Appar från Startmenyn, `s` till Windows-inställningar, timer och alarm som notiser
 - [x] Bygge på windows-latest: portabel zip och MSI i varje release
 - [ ] Testa på riktiga datorer (Windows 10 och 11, hög DPI, flera skärmar)
-- [ ] Kodsignering (SmartScreen), winget
+- [x] winget: `winget install Hexagon.Kvick`
+- [ ] Kodsignering (SmartScreen)
 - [ ] Lokal modell: Windows AI APIs (Phi Silica) på Copilot+-datorer
 
 ## Fas 6 – Linux ([docs/plan/09-windows.md](docs/plan/09-windows.md#linux))

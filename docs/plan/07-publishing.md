@@ -177,5 +177,7 @@ Policyfrågor att förbereda svar på:
 
 Samma release får `kvick-<version>-windows.zip` och `-windows.msi`, byggda av jobbet `windows` i `release.yml`
 (se [09-windows.md](09-windows.md)). Osignerat än så länge: SmartScreen varnar första gången. Nästa steg är
-kodsignering (till exempel Azure Trusted Signing eller ett OV-certifikat) och ett winget-manifest
-(`Hexagon.Kvick`) som pekar på MSI:n.
+kodsignering (till exempel Azure Trusted Signing eller ett OV-certifikat).
+
+MSI:n finns i winget som `Hexagon.Kvick`. Varje ny version skickas in till
+[microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) efter releasen.

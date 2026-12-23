@@ -127,6 +127,9 @@ class Store(val dir: File = defaultDir()) {
         Hint.pick(packs.filter { it.pack?.name !in settings.disabledPacks }, user, usage)
     }.getOrNull()
 
+    /** Whether the user has written nothing of their own yet: an import may then be the file as it is. */
+    val rulesUntouched: Boolean get() = readRules().trim().let { it.isEmpty() || it == TEMPLATE.trim() }
+
     fun readRules(): String = if (rulesFile.exists()) rulesFile.readText() else TEMPLATE
 
     /** Saves the user's rules if they parse; returns the error otherwise. */

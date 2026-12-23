@@ -83,7 +83,7 @@ examples = [                       # körs som tester mot core
   med `-`, och med `{x...|join: }` sammanfogas de med mellanslag.
 - Har en regel `resolve` rankas kandidaterna med frecency. Utan `resolve`
   fylls mallen i rakt av.
-- Regler kan delas som URL:er, till exempel
+- Regler kan senare delas som URL:er, till exempel
   `kvick://import?rule=<base64>` eller via en QR-kod på webbplatsen.
 - **Regelpaket** är kuraterade samlingar som ligger i
   [Hexagon/kvick-rules](https://github.com/Hexagon/kvick-rules): GitHub,
@@ -151,6 +151,23 @@ Android och Windows har samma editor; bara formulären är plattformsspecifika.
   formulären inte täcker (`[defaults]`).
 - Paketinställningar av typen `list` visas som en lista där varje post ändras eller tas bort för sig. De sparas som
   förut, kommaseparerade.
+
+## Import och export
+
+Under *Your rules* → *Import and export*. Logiken finns i `core/RulesImport.kt`, så Android och Windows gör likadant.
+
+- **Export** är `rules.toml` som den är, till en fil eller via dela (Windows: urklipp). Paketens inställningar, historiken
+  och repo-indexet följer inte med.
+- **Import** läser en `rules.toml` eller en paketfil, från en fil (systemets filväljare, så ingen behörighet behövs)
+  eller urklipp, högst 256 kB. Inget sparas förrän användaren har sett innehållet och valt.
+- **Förhandsgranskningen** har en rad per genväg, trigger (alla dess regler hör ihop) och värde i `[defaults]`, med
+  alla länkar utskrivna. Raden säger om den ersätter en standardtrigger eller något eget. Det som ersätter något
+  eget är inte förvalt. Det som redan finns listas för sig.
+- Valda delar läggs in med `RulesEditor`, så egna kommentarer och ordning finns kvar. En genväg och ett kommando med
+  samma namn ersätter varandra.
+- Är den egna filen orörd och allt väljs blir den importerade filen `rules.toml` precis som den är, med kommentarer.
+- Ur en paketfil tas reglerna och standardvärdena för inställningar som appen inte känner till (till `[defaults]`).
+  Krävs en inställning utan standardvärde säger förhandsgranskningen vilken.
 
 ## Åtgärder
 

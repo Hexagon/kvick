@@ -1,10 +1,12 @@
 package io.github.hexagon.kvick.desktop
 
+import io.github.hexagon.kvick.core.RulesImport
 import io.github.hexagon.kvick.core.SettingsPages
 import io.github.hexagon.kvick.core.Target
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -66,5 +68,22 @@ class DesktopTest {
         assertNull(store.saveRules("[alias]\nn = \"https://example.com\"\n"))
         assertEquals("https://example.com", (store.engine().top("n", 0)!!.target as Target.Open).uri)
         assertNotNull(store.saveRules("[[rule]]\ntrigger = "), "a broken file is refused")
+    }
+
+    @Test
+    fun rulesMoveBetweenStores() {
+        val rules = "# Mine\n[alias]\nn = \"https://example.com\"\n"
+        val file = Files.createTempFile("kvick", ".toml").toFile().apply { writeText(rules) }
+        val store = Store(Files.createTempDirectory("kvick").toFile())
+        assertTrue(store.rulesUntouched)
+        val plan = RulesImport.plan(store.readRules(), readRulesFile(file)!!, store.packs, emptySet(), emptyMap())
+        assertNull(store.saveRules(RulesImport.apply(store.readRules(), plan, plan.suggested, store.rulesUntouched)))
+        assertEquals(rules, store.readRules())
+        assertFalse(store.rulesUntouched)
+
+        file.writeBytes(byteArrayOf(0x50, 0x4B, 0xFF.toByte(), 0xFE.toByte()))
+        assertNull(readRulesFile(file), "not text")
+        file.writeBytes(ByteArray(RulesImport.MAX_BYTES + 1) { 0x20 })
+        assertNull(readRulesFile(file), "too large")
     }
 }

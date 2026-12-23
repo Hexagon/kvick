@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * "Your rules": the user's shortcuts and commands as lists, each opening a form ([AliasForm], [RuleForm]), the
- * default commands to take over, and rules.toml itself as Advanced. The changes go through [RulesEditor], so the
+ * default commands to take over, import and export, and rules.toml itself as Advanced. The changes go through [RulesEditor], so the
  * file keeps its comments and order.
  */
 @Composable
@@ -61,6 +61,7 @@ fun RulesPage(store: Store, draft: String?, back: () -> Unit) {
     // Tighter than the other settings pages: lists and forms with many rows.
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { when {
         current == Sub.ADVANCED -> AdvancedPage(store, draft.takeIf { !draftLeft }, toList)
+        current == Sub.IMPORT -> ImportPage(store, text) { PendingImport.text = null; toList() }
         current == Sub.NEW_ALIAS -> AliasForm(store, text, null, toList)
         current?.startsWith(Sub.ALIAS) == true -> AliasForm(store, text, current.removePrefix(Sub.ALIAS), toList)
         current == Sub.NEW_RULE -> RuleForm(store, text, null, toList)
@@ -71,6 +72,7 @@ fun RulesPage(store: Store, draft: String?, back: () -> Unit) {
 
 private object Sub {
     const val ADVANCED = "advanced"
+    const val IMPORT = "import"
     const val NEW_ALIAS = "new-alias"
     const val ALIAS = "alias:"
     const val NEW_RULE = "new-rule"
@@ -111,6 +113,10 @@ private fun RulesList(store: Store, text: String, setText: (String) -> Unit, ope
     }
 
     DefaultCommands(store, text, q, setText)
+
+    EditorSection(stringResource(R.string.rules_transfer))
+    Text(stringResource(R.string.rules_transfer_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    TransferButtons(text, file.alias.isNotEmpty() || file.rule.isNotEmpty() || file.defaults.isNotEmpty()) { open(Sub.IMPORT) }
 
     EditorSection(stringResource(R.string.rules_advanced_section))
     Column { EntryRow(stringResource(R.string.rules_advanced_title), stringResource(R.string.rules_advanced_text)) { open(Sub.ADVANCED) } }

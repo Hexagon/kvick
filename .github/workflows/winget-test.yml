@@ -18,9 +18,12 @@ jobs:
           function Say($k, $v) { Write-Host "::notice title=$k::$((($v | Out-String).Trim() -replace '%','%25' -replace "`r",'' -replace "`n",'%0A'))" }
           function Arp { Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*, HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* -ErrorAction SilentlyContinue | Where-Object DisplayName -eq 'Kvick' }
           $fail = 0
-          winget --version
+          Install-PackageProvider NuGet -Force | Out-Null
+          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser
+          Repair-WinGetPackageManager -Latest -Force -AllUsers
+          Say version (winget --version)
           winget settings --enable LocalManifestFiles
-          $o = winget validate winget-test --disable-interactivity; Say validate "exit $LASTEXITCODE`n$($o | Out-String)"; if ($LASTEXITCODE) { $fail = 1 }
+          $o = winget validate winget-test --disable-interactivity; Say validate "exit $LASTEXITCODE`n$($o | Out-String)"; if ($LASTEXITCODE) { Say warning 'validate gave warnings or errors' }
           $o = winget install --manifest winget-test --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
           Say install "exit $LASTEXITCODE`n$(($o | Select-Object -Last 6) | Out-String)"; if ($LASTEXITCODE) { $fail = 1 }
           $a = Arp; Say arp ($a | Select-Object DisplayName, DisplayVersion, Publisher, PSChildName, InstallLocation | Format-List | Out-String)

@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 PackageIdentifier: Hexagon.Kvick
 PackageVersion: 0.1.4
 Platform:
@@ -20,4 +20,4 @@ Installers:
     ProductCode: '{F28CF986-F67C-323F-88D5-2D781C34D46F}'
     UpgradeCode: '{6F3D2C8E-5B1A-4C7E-9A42-0D8B7E1F6A35}'
 ManifestType: installer
-ManifestVersion: 1.12.0
+ManifestVersion: 1.28.0

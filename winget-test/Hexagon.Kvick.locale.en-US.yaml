@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
+PackageIdentifier: Hexagon.Kvick
+PackageVersion: 0.1.4
+PackageLocale: en-US
+Publisher: Hexagon
+PublisherUrl: https://github.com/Hexagon
+PublisherSupportUrl: https://github.com/Hexagon/kvick/issues
+PrivacyUrl: https://kvick.56k.guru/privacy/
+PackageName: Kvick
+PackageUrl: https://kvick.56k.guru/
+License: GPL-3.0-or-later
+LicenseUrl: https://github.com/Hexagon/kvick/blob/main/LICENSE
+ShortDescription: Command launcher where a few letters open the right link, app or setting.
+Description: |-
+  Kvick is a command launcher that opens with a global shortcut (Ctrl+Alt+K). Short commands start things: "gh croner py" opens a GitHub repository, "t 5m" starts a timer and "s" opens a Windows settings page. It learns from how you use it. The Windows version is a preview.
+Moniker: kvick
+Tags:
+- command-launcher
+- launcher
+- productivity
+ReleaseNotesUrl: https://github.com/Hexagon/kvick/releases/tag/v0.1.4
+ManifestType: defaultLocale
+ManifestVersion: 1.12.0

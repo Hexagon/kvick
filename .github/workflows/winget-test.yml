@@ -1,0 +1,39 @@
+# Temporary: tries the winget manifest on a real Windows machine. Removed before anything is merged.
+name: winget-test
+on:
+  push:
+    branches: [claude/project-thread-tr30ae]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $PSNativeCommandUseErrorActionPreference = $false
+          function Say($k, $v) { Write-Host "::notice title=$k::$((($v | Out-String).Trim() -replace '%','%25' -replace "`r",'' -replace "`n",'%0A'))" }
+          function Arp { Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*, HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* -ErrorAction SilentlyContinue | Where-Object DisplayName -eq 'Kvick' }
+          $fail = 0
+          winget --version
+          winget settings --enable LocalManifestFiles
+          $o = winget validate winget-test --disable-interactivity; Say validate "exit $LASTEXITCODE`n$($o | Out-String)"; if ($LASTEXITCODE) { $fail = 1 }
+          $o = winget install --manifest winget-test --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          Say install "exit $LASTEXITCODE`n$(($o | Select-Object -Last 6) | Out-String)"; if ($LASTEXITCODE) { $fail = 1 }
+          $a = Arp; Say arp ($a | Select-Object DisplayName, DisplayVersion, Publisher, PSChildName, InstallLocation | Format-List | Out-String)
+          if (-not $a) { $fail = 1 }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA", "$env:ProgramFiles" -Recurse -Filter Kvick.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($exe) {
+            $p = Start-Process $exe.FullName -PassThru; Start-Sleep 15
+            $alive = [bool](Get-Process Kvick -ErrorAction SilentlyContinue)
+            Say start "$($exe.FullName) running after 15 s: $alive"; if (-not $alive) { $fail = 1 }
+            Get-Process Kvick -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+          } else { Say start 'Kvick.exe not found'; $fail = 1 }
+          $o = winget uninstall --manifest winget-test --silent --accept-source-agreements --disable-interactivity
+          Say uninstall "exit $LASTEXITCODE`n$(($o | Select-Object -Last 4) | Out-String)"; if ($LASTEXITCODE) { $fail = 1 }
+          Say left "ARP entry left: $([bool](Arp)); exe left: $($exe -and (Test-Path $exe.FullName))"
+          if (Arp) { $fail = 1 }
+          exit $fail

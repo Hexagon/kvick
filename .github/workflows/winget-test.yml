@@ -15,6 +15,8 @@ jobs:
           function Say($k, $v) { Write-Host "::notice title=$k::$((($v | Out-String).Trim() -replace '%','%25' -replace "`r",'' -replace "`n",'%0A'))" }
           New-Item -ItemType Directory C:\t | Out-Null; icacls C:\t /grant 'Everyone:(OI)(CI)F' | Out-Null
           Invoke-WebRequest https://github.com/Hexagon/kvick/releases/download/v0.1.4/kvick-0.1.4-windows.msi -OutFile C:\t\k.msi
+          # Windows Server blocks MSI for standard users by default; Windows 10 and 11 do not.
+          New-Item 'HKLM:\Software\Policies\Microsoft\Windows\Installer' -Force | Set-ItemProperty -Name DisableMSI -Value 0 -Type DWord
           $pw = ConvertTo-SecureString ("Aa1!" + [guid]::NewGuid()) -AsPlainText -Force
           New-LocalUser kvicktest -Password $pw | Out-Null; Add-LocalGroupMember Users kvicktest
           @'

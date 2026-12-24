@@ -74,7 +74,8 @@ compose.desktop {
             vendor = "Hexagon"
             copyright = "GPL-3.0-or-later"
             licenseFile.set(project.file("LICENSE"))
-            modules("java.net.http", "jdk.crypto.ec", "java.naming")
+            // jdk.accessibility: Java Access Bridge, which NVDA and JAWS read Java apps through on Windows.
+            modules("java.net.http", "jdk.crypto.ec", "java.naming", "jdk.accessibility")
             windows {
                 iconFile.set(project.file("icons/kvick.ico"))
                 menuGroup = "Kvick"

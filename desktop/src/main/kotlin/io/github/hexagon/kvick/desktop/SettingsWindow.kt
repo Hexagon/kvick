@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -52,6 +53,7 @@ import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -136,7 +138,7 @@ private fun NavItem(title: String, selected: Boolean, onClick: () -> Unit) {
                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else androidx.compose.ui.graphics.Color.Transparent,
                 RoundedCornerShape(8.dp),
             )
-            .clickable(onClick = onClick)
+            .selectable(selected, role = Role.Tab, onClick = onClick)
             .padding(12.dp, 10.dp),
     )
 }
@@ -189,8 +191,11 @@ private fun GeneralPage(app: App) {
     Section("Start")
     if (Autostart.supported) {
         var on by remember { mutableStateOf(Autostart.enabled) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(on, { Autostart.enabled = it; on = Autostart.enabled })
+        Row(
+            Modifier.heightIn(min = 48.dp).toggleable(on, role = Role.Switch, onValueChange = { Autostart.enabled = it; on = Autostart.enabled }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Switch(on, onCheckedChange = null)
             Text("Start Kvick when you sign in to Windows", modifier = Modifier.padding(start = 12.dp))
         }
     } else {
@@ -293,8 +298,11 @@ private fun PackPage(app: App, pack: RulesFile, back: () -> Unit) {
     Heading(name)
     pack.pack?.description?.takeIf { it.isNotBlank() }?.let { Hint(it) }
     var enabled by remember(name) { mutableStateOf(name !in store.settings.disabledPacks) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Switch(enabled, { enabled = it; store.setPackEnabled(name, it) })
+    Row(
+        Modifier.heightIn(min = 48.dp).toggleable(enabled, role = Role.Switch, onValueChange = { enabled = it; store.setPackEnabled(name, it) }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Switch(enabled, onCheckedChange = null)
         Text("Use this pack", modifier = Modifier.padding(start = 12.dp))
     }
     if (!enabled) Hint("Its commands are off on this computer. Its triggers stay reserved, so your own rules can still use them.")

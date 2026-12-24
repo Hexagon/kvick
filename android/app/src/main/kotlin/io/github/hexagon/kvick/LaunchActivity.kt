@@ -7,7 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,8 +42,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -296,7 +305,8 @@ private fun Launcher(
         Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.35f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+            // Not clickable(): a screen reader would find a button without a name over the whole screen. Back closes too.
+            .pointerInput(Unit) { detectTapGestures { onDismiss() } }
             .imePadding()
             .navigationBarsPadding()
             .statusBarsPadding(),
@@ -306,54 +316,61 @@ private fun Launcher(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(10.dp)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+                .pointerInput(Unit) { detectTapGestures {} },
             shape = RoundedCornerShape(20.dp),
             tonalElevation = 6.dp,
             shadowElevation = 12.dp,
         ) {
-            Column {
-                store.rulesError?.let {
-                    Text(
-                        stringResource(R.string.rules_error, it),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp),
-                    )
-                }
-                proposal?.let { p ->
-                    ProposalPanel(
-                        p,
-                        onAccept = {
-                            val error = store.appendRule(p.toml!!)
-                            proposal = if (error == null) null else p.copy(problems = listOf(error))
-                            if (error == null) p.preview?.let { onRun(text, it, null) }
-                        },
-                        onEdit = {
-                            proposal = null
-                            onSettings(
-                                store.readRules().trimEnd() + "\n\n# Suggested by Kvick for \"$text\": change it if you like, then Save.\n" + p.toml!!.trim() + "\n",
-                                null,
-                            )
-                        },
-                        onCancel = { proposal = null },
-                    )
-                }
-                if (thinking) {
-                    Text(
-                        stringResource(R.string.thinking),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(16.dp, 8.dp),
-                    )
+            // A screen reader reads the input first, then messages, then the results from the best match, which is at the
+            // bottom of the list, and the settings button last.
+            Column(Modifier.semantics { isTraversalGroup = true }) {
+                Column(Modifier.semantics { isTraversalGroup = true; traversalIndex = -2f }) {
+                    store.rulesError?.let {
+                        Text(
+                            stringResource(R.string.rules_error, it),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp),
+                        )
+                    }
+                    proposal?.let { p ->
+                        ProposalPanel(
+                            p,
+                            onAccept = {
+                                val error = store.appendRule(p.toml!!)
+                                proposal = if (error == null) null else p.copy(problems = listOf(error))
+                                if (error == null) p.preview?.let { onRun(text, it, null) }
+                            },
+                            onEdit = {
+                                proposal = null
+                                onSettings(
+                                    store.readRules().trimEnd() + "\n\n# Suggested by Kvick for \"$text\": change it if you like, then Save.\n" + p.toml!!.trim() + "\n",
+                                    null,
+                                )
+                            },
+                            onCancel = { proposal = null },
+                        )
+                    }
+                    if (thinking) {
+                        Text(
+                            stringResource(R.string.thinking),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(16.dp, 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
                 }
                 // The best match is nearest the input, where the thumb is.
                 // Shrinks to what is left, so the input row (and the settings button) stays above the keyboard.
-                LazyColumn(reverseLayout = true, modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
-                    itemsIndexed(results) { i, c -> ResultRow(c, first = i == 0) { runOrAdd(c) } }
+                LazyColumn(
+                    reverseLayout = true,
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false).semantics { isTraversalGroup = true; traversalIndex = -1f },
+                ) {
+                    itemsIndexed(results) { i, c -> ResultRow(c, index = i) { runOrAdd(c) } }
                     if (noRuleMatched && proposal == null) {
                         item {
                             ResultRow(
                                 Candidate(makeRuleTitle, makeRuleSub, results.first().target, 0.0),
-                                first = false,
+                                index = results.size,
                                 onClick = ::proposeRule,
                             )
                         }
@@ -363,7 +380,7 @@ private fun Launcher(
                     TextField(
                         value = text,
                         onValueChange = { text = it },
-                        modifier = Modifier.weight(1f).focusRequester(focus),
+                        modifier = Modifier.weight(1f).focusRequester(focus).semantics { traversalIndex = -3f },
                         singleLine = true,
                         placeholder = { Text(topInput ?: hint ?: stringResource(R.string.hint), fontFamily = FontFamily.Monospace, maxLines = 1) },
                         textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
@@ -380,18 +397,33 @@ private fun Launcher(
                             unfocusedIndicatorColor = Color.Transparent,
                         ),
                     )
-                    TextButton(onClick = { onSettings(null, null) }) { Text("⚙", style = MaterialTheme.typography.titleLarge) }
+                    val settings = stringResource(R.string.settings)
+                    TextButton(onClick = { onSettings(null, null) }) {
+                        Text("⚙", Modifier.clearAndSetSemantics { contentDescription = settings }, style = MaterialTheme.typography.titleLarge)
+                    }
                 }
             }
         }
     }
 }
 
+/** A result, [index] from the best match (0), which is the one Enter runs. */
 @Composable
-private fun ResultRow(c: Candidate, first: Boolean, onClick: () -> Unit) {
+private fun ResultRow(c: Candidate, index: Int, onClick: () -> Unit) {
+    val first = index == 0
+    val enterRuns = stringResource(R.string.enter_runs)
     Row(
         Modifier
             .fillMaxWidth()
+            .semantics {
+                traversalIndex = index.toFloat()
+                if (first) {
+                    // Read out when it changes, so what Enter will run is known while typing.
+                    contentDescription = "${c.title}, ${c.subtitle}"
+                    stateDescription = enterRuns
+                    liveRegion = LiveRegionMode.Polite
+                }
+            }
             .clickable(onClick = onClick)
             .background(if (first) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f) else Color.Transparent)
             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -415,7 +447,7 @@ private fun ResultRow(c: Candidate, first: Boolean, onClick: () -> Unit) {
         }
         if (first) {
             Spacer(Modifier.width(8.dp))
-            Text("⏎", color = MaterialTheme.colorScheme.primary)
+            Text("⏎", Modifier.clearAndSetSemantics {}, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

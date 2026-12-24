@@ -156,6 +156,20 @@ def smoke():
     box("ASSIST")
     type_text("w typesetting")
     find(r"wikipedia\.org/w/index\.php\?search=typesetting")
+    # For a screen reader: the first row has one name, with title and address, and the settings button is not "⚙".
+    find(r".+, .*wikipedia\.org/w/index\.php\?search=typesetting")
+    find("^Kvick settings$")
+
+    step("TEMP events")
+    box("ASSIST")
+    find("^Kvick settings$")
+    ev = subprocess.Popen(["adb", "shell", "timeout 25 uiautomator events"], stdout=subprocess.PIPE)
+    time.sleep(6)
+    sh("input text w%skotlin")
+    out = ev.communicate(timeout=60)[0].decode(errors="replace")
+    for l in out.splitlines():
+        if PKG in l:
+            print("EV", l[:900])
 
     step("PROCESS_TEXT, SEND and WEB_SEARCH: opened with text")
     box("PROCESS_TEXT", f"-t text/plain --es {ACTION.replace('action', 'extra')}PROCESS_TEXT '5 km to mi'")

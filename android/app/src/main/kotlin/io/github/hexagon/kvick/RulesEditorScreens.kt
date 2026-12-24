@@ -30,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
@@ -315,7 +317,10 @@ private fun RuleForm(store: Store, text: String, index: Int?, back: () -> Unit) 
                 singleLine = true, modifier = Modifier.weight(1f), textStyle = mono,
             )
             if (form.tests.size > 1) {
-                TextButton(onClick = { form = form.copy(tests = form.tests.filterIndexed { j, _ -> j != i }) }) { Text("✕") }
+                val remove = stringResource(R.string.setting_list_remove, t)
+                TextButton(onClick = { form = form.copy(tests = form.tests.filterIndexed { j, _ -> j != i }) }) {
+                    Text("✕", Modifier.clearAndSetSemantics { contentDescription = remove })
+                }
             }
         }
     }

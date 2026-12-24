@@ -88,7 +88,10 @@ jobs:
         if: failure()
         with:
           name: smoke
-          path: smoke
+          # With R8's mapping, to read the stack trace of a crash.
+          path: |
+            smoke
+            android/app/build/outputs/mapping/*/mapping.txt
           retention-days: 14
 
   # The Windows app, built where it runs: jpackage cannot build a Windows app on Linux. The zip is kept for testing.

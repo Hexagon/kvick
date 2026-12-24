@@ -112,7 +112,7 @@ class LaunchActivity : ComponentActivity() {
                     initial = o.text,
                     onRun = ::run,
                     onSettings = { draft, pack ->
-                        val i = Intent(this, SettingsActivity::class.java)
+                        val i = Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_TOKEN, store.token)
                         if (draft != null) i.putExtra(SettingsActivity.EXTRA_RULES_DRAFT, draft)
                         if (pack != null) i.putExtra(SettingsActivity.EXTRA_PACK, pack)
                         startActivity(i)
@@ -136,13 +136,16 @@ class LaunchActivity : ComponentActivity() {
 
     /**
      * A result tapped in the phone's search ([SuggestionProvider]): runs it, as Enter would here. False if it is gone
-     * or needs the box (a pack to configure); then the box opens with the text.
+     * or needs the box (a pack to configure), or if the intent is not from a row of the provider; then the box opens
+     * with the text, and nothing runs or is recorded.
      */
     private fun runSuggestion(intent: Intent): Boolean {
         if (intent.action != SuggestionProvider.ACTION) return false
         val input = intent.getStringExtra(android.app.SearchManager.QUERY)?.trim().orEmpty()
-        val title = intent.getStringExtra(android.app.SearchManager.EXTRA_DATA_KEY) ?: return false
+        val data = intent.getStringExtra(android.app.SearchManager.EXTRA_DATA_KEY) ?: return false
         val store = Store.get(this)
+        if (!data.startsWith(store.token)) return false
+        val title = data.removePrefix(store.token)
         val engine = store.engine()
         val c = SuggestionProvider.results(engine.suggest(input, System.currentTimeMillis())).firstOrNull { it.title == title }
         if (c == null || c.target is Target.Configure || !Runner.run(this, c.target)) return false

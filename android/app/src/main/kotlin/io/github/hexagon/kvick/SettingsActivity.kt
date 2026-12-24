@@ -63,6 +63,8 @@ class SettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val store = Store.get(this)
         if (!store.settings.onboarded) store.saveSettings(store.settings.copy(onboarded = true))
+        // Other apps may open the settings, but not choose what they show.
+        val own = intent.getStringExtra(EXTRA_TOKEN) == store.token
         setContent {
             KvickTheme {
                 Surface(Modifier.fillMaxSize()) {
@@ -71,8 +73,8 @@ class SettingsActivity : ComponentActivity() {
                         assistant = assistant.value,
                         openAssistantSettings = ::openAssistantSettings,
                         addTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::addTile else null,
-                        draft = intent.getStringExtra(EXTRA_RULES_DRAFT),
-                        initialPack = intent.getStringExtra(EXTRA_PACK),
+                        draft = if (own) intent.getStringExtra(EXTRA_RULES_DRAFT) else null,
+                        initialPack = if (own) intent.getStringExtra(EXTRA_PACK) else null,
                         tryIt = { startActivity(Intent(this, LaunchActivity::class.java).setAction(ACTION_TRY)); finish() },
                     )
                 }
@@ -104,6 +106,9 @@ class SettingsActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_TRY = "io.github.hexagon.kvick.TRY"
+
+        /** [Store.token]: the extras below count only with it. */
+        const val EXTRA_TOKEN = "io.github.hexagon.kvick.TOKEN"
 
         /** The user's rules.toml with a draft added ("Make a rule" without a model): shown, saved only on Save. */
         const val EXTRA_RULES_DRAFT = "io.github.hexagon.kvick.RULES_DRAFT"

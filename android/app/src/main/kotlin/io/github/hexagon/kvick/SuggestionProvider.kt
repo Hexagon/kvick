@@ -37,7 +37,7 @@ class SuggestionProvider : ContentProvider() {
         val store = Store.get(context ?: return cursor)
         val icon = "android.resource://${context!!.packageName}/${R.mipmap.ic_launcher}"
         results(store.engine().suggest(input, System.currentTimeMillis())).forEachIndexed { i, c ->
-            cursor.addRow(arrayOf<Any>(i, c.title, c.subtitle, icon, ACTION, c.title, input, SearchManager.SUGGEST_NEVER_MAKE_SHORTCUT))
+            cursor.addRow(arrayOf<Any>(i, c.title, c.subtitle, icon, ACTION, store.token + c.title, input, SearchManager.SUGGEST_NEVER_MAKE_SHORTCUT))
         }
         return cursor
     }
@@ -48,7 +48,10 @@ class SuggestionProvider : ContentProvider() {
     override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?) = 0
 
     companion object {
-        /** A tap on a result: the input in SearchManager.QUERY, the result's title in SearchManager.EXTRA_DATA_KEY. */
+        /**
+         * A tap on a result: the input in SearchManager.QUERY, [Store.token] and the result's title in
+         * SearchManager.EXTRA_DATA_KEY. Only those who may read this provider get the token.
+         */
         const val ACTION = "io.github.hexagon.kvick.SUGGESTION"
         private const val LIMIT = 5
 

@@ -53,6 +53,18 @@ class Store private constructor(private val context: Context) {
     private val usageFile = File(dir, "usage.json")
     private val indexFile = File(dir, "repo-index.json")
 
+    /**
+     * A random secret of this installation, never backed up. Kvick puts it in intents to its own exported activities
+     * that do more than open them, so they can tell those from another app's.
+     */
+    val token: String by lazy {
+        val file = File(context.noBackupFilesDir, "token")
+        runCatching { file.readText() }.getOrNull()?.takeIf { it.length == TOKEN_LENGTH }
+            ?: ByteArray(TOKEN_LENGTH / 2).also { java.security.SecureRandom().nextBytes(it) }
+                .joinToString("") { "%02x".format(it) }
+                .also { runCatching { file.writeText(it) } }
+    }
+
     var settings: Settings = migrate(read(settingsFile) ?: Settings())
         private set
 
@@ -223,6 +235,8 @@ class Store private constructor(private val context: Context) {
     }
 
     companion object {
+        private const val TOKEN_LENGTH = 64
+
         // Holds the application context only, which lives as long as the process.
         @android.annotation.SuppressLint("StaticFieldLeak")
         @Volatile private var instance: Store? = null

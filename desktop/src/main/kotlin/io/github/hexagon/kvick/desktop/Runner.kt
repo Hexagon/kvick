@@ -1,6 +1,7 @@
 package io.github.hexagon.kvick.desktop
 
 import io.github.hexagon.kvick.core.ClockTime
+import io.github.hexagon.kvick.core.Links
 import io.github.hexagon.kvick.core.SettingsPages
 import io.github.hexagon.kvick.core.Target
 import kotlinx.coroutines.CoroutineScope
@@ -66,8 +67,9 @@ class Runner(private val scope: CoroutineScope, private val notify: (title: Stri
     }
 
     companion object {
-        /** Opens a link or a URI with the app the system has for it. */
+        /** Opens a link or a URI with the app the system has for it; false for what [Links] blocks, such as files. */
         fun open(uri: String): Boolean {
+            if (Links.kind(uri) == Links.Kind.BLOCKED) return false
             try {
                 if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
                     Desktop.getDesktop().browse(URI(uri))

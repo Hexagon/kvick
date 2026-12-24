@@ -86,4 +86,9 @@ class DesktopTest {
         file.writeBytes(ByteArray(RulesImport.MAX_BYTES + 1) { 0x20 })
         assertNull(readRulesFile(file), "too large")
     }
+
+    @Test
+    fun filesAreNotOpened() {
+        for (uri in listOf("file:///tmp/x", "\\\\host\\x", "C:\\x", "/tmp/x", "x")) assertFalse(Runner.open(uri), uri)
+    }
 }

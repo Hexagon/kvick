@@ -137,6 +137,8 @@
     <string name="rules_import_unset">These rules need a value for %1$s. Set it under [defaults] in Advanced.</string>
     <string name="rules_import_replaces_own">Replaces yours</string>
     <string name="rules_import_replaces_default">Replaces the default on this device</string>
+    <string name="rules_import_link_blocked">Not a link Kvick opens, so it can’t be imported</string>
+    <string name="rules_import_link_other">Not a web link: opens another app</string>
     <string name="rules_import_button">Import (%1$d)</string>
     <string name="rules_words_hint_timer">{duration} reads 10m, 1h30 or 90s.</string>
     <string name="rules_words_hint_alarm">{time} reads 7, 7:30 or 7pm; {label...} is the rest, as the alarm\'s label.</string>

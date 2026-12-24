@@ -35,6 +35,65 @@ jobs:
           path: android/app/build/outputs/apk/*/debug/*.apk
           retention-days: 14
 
+  # The build users get, minified by R8, and the only place the Android app is started before a release: both release
+  # APKs are built, installed on an emulator and used (android/smoke/smoke.py). Signed with a key made here and thrown
+  # away, since an unsigned APK cannot be installed; the real key is only in release.yml.
+  android-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_AVD_HOME: /home/runner/avd
+      IMAGE: system-images;android-36;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the release APKs, and the bundle for Google Play
+        env:
+          KVICK_KEYSTORE: ${{ runner.temp }}/throwaway.jks
+          KVICK_KEYSTORE_PASSWORD: throwaway
+          KVICK_KEY_ALIAS: throwaway
+          KVICK_KEY_PASSWORD: throwaway
+        run: |
+          keytool -genkeypair -keystore "$KVICK_KEYSTORE" -storepass throwaway -keypass throwaway -alias throwaway \
+            -keyalg RSA -keysize 2048 -validity 1 -dname CN=ci
+          ./gradlew :android:app:assemblePlayRelease :android:app:assembleFossRelease :android:app:bundlePlayRelease
+      - name: Install the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$sdk/sdkmanager" --install emulator platform-tools "$IMAGE" > sdk.log 2>&1 || { tail -20 sdk.log; exit 1; }
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$sdk/avdmanager" create avd -n smoke -k "$IMAGE" -d pixel_7
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Start and use both apps
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 emulator.log; exit 1; }
+          adb shell wm size 1080x2160
+          adb shell wm density 420
+          # Neither the keyboard's introduction to handwriting nor another app's crash dialog may cover Kvick.
+          adb shell settings put secure stylus_handwriting_enabled 0
+          adb shell settings put global hide_error_dialogs 1
+          sleep 20
+          for flavor in play foss; do
+            python3 android/smoke/smoke.py "android/app/build/outputs/apk/$flavor/release/app-$flavor-release.apk" "smoke/$flavor"
+          done
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: smoke
+          # With R8's mapping, to read the stack trace of a crash.
+          path: |
+            smoke
+            android/app/build/outputs/mapping/*/mapping.txt
+          retention-days: 14
+
   # The Windows app, built where it runs: jpackage cannot build a Windows app on Linux. The zip is kept for testing.
   windows:
     runs-on: windows-latest

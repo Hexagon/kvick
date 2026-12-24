@@ -168,6 +168,8 @@ Policyfrågor att förbereda svar på:
 - [ ] `CHANGELOG.md`: flytta *Unreleased* till `## x.y.z`.
 - [ ] `scripts/sync-rules.sh`, så att paketen följer kvick-rules.
 - [ ] `./gradlew :core:jvmTest :android:app:lintPlayDebug :android:app:lintFossDebug` är grönt.
+- [ ] CI på main är grön, även `android-release`: den bygger release-APK:erna (R8), startar dem i en emulator genom
+  varje ingång och använder dem (`android/smoke/smoke.py`). Starttiden står i jobbets sammanfattning.
 - [ ] Tagga `vX.Y.Z` och pusha, och kontrollera att release-workflowen är grön.
 - [ ] Testa den signerade APK:n på en telefon.
 - [ ] Play: ladda upp AAB:n till internt spår och befordra.

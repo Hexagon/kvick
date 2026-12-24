@@ -71,6 +71,16 @@
     <string name="pack_commands">Commands</string>
     <string name="pack_save">Save</string>
     <string name="pack_saved">✓ Saved</string>
+    <string name="index_updating">Updating the repository index…</string>
+    <string name="index_empty">No repositories indexed yet.</string>
+    <plurals name="index_summary">
+        <item quantity="one">%1$d repository, updated %2$s.</item>
+        <item quantity="other">%1$d repositories, updated %2$s.</item>
+    </plurals>
+    <string name="index_not_found">%1$s: not found on GitHub. Check the spelling.</string>
+    <string name="index_rate_limited">GitHub takes no more requests from this network right now. Kvick tries again after %1$s.</string>
+    <string name="index_no_answer">%1$s: no answer from GitHub. Kvick tries again after %2$s.</string>
+    <string name="index_error">%1$s: GitHub answered with error %2$d. Kvick tries again after %3$s.</string>
     <string name="setting_list_hint">Comma separated.</string>
     <string name="setting_list_add">Add</string>
     <string name="setting_list_remove">Remove %1$s</string>

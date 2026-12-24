@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
+import io.github.hexagon.kvick.core.OwnerFetch
+import io.github.hexagon.kvick.core.RepoIndex
 import io.github.hexagon.kvick.core.RulesFile
 import io.github.hexagon.kvick.core.Setting
 import kotlinx.coroutines.Dispatchers
@@ -288,11 +290,7 @@ private fun PackPage(app: App, pack: RulesFile, back: () -> Unit) {
                 if (usesIndex && store.indexOwners.isNotEmpty()) {
                     indexState = "Updating the repository index…"
                     scope.launch {
-                        indexState = withContext(Dispatchers.IO) {
-                            runCatching { GithubIndex.fetch(store.indexOwners) }
-                                .map { store.saveIndex(it); indexSummary(it) }
-                                .getOrElse { it.message ?: it.toString() }
-                        }
+                        indexState = indexSummary(withContext(Dispatchers.IO) { store.refreshIndex(force = true) })
                     }
                 }
             }) { Text("Save") }
@@ -375,9 +373,28 @@ private fun AboutPage() {
     }
 }
 
-internal fun indexSummary(i: RepoIndex): String =
-    if (i.updated == 0L) "No repositories indexed yet."
-    else "${i.repos.size} repositories, updated ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(i.updated))}."
+/** How large and how old the repository index is, and what is wrong with the owners that could not be fetched. */
+internal fun indexSummary(i: RepoIndex): String {
+    fun time(at: Long) = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(at))
+    val lines = mutableListOf(
+        when {
+            i.updated == 0L -> "No repositories indexed yet."
+            i.repos.size == 1 -> "1 repository, updated ${time(i.updated)}."
+            else -> "${i.repos.size} repositories, updated ${time(i.updated)}."
+        },
+    )
+    i.owners.values.firstOrNull { it.rateLimited }
+        ?.let { lines += "GitHub takes no more requests from this network right now. Kvick tries again after ${time(it.next)}." }
+    i.owners.forEach { (owner, f) ->
+        when {
+            f.failure == null || f.rateLimited -> {}
+            f.notFound -> lines += "$owner: not found on GitHub. Check the spelling."
+            f.failure == OwnerFetch.NO_ANSWER -> lines += "$owner: no answer from GitHub. Kvick tries again after ${time(f.next)}."
+            else -> lines += "$owner: GitHub answered with error ${f.failure}. Kvick tries again after ${time(f.next)}."
+        }
+    }
+    return lines.joinToString("\n")
+}
 
 /** A `list` setting as its entries, each changed or removed on its own, and a field to add one. Saved comma separated. */
 @Composable

@@ -122,7 +122,7 @@ class LaunchActivity : ComponentActivity() {
                 ) }
             }
         }
-        refreshIndexIfStale(store)
+        lifecycleScope.launch(Dispatchers.IO) { store.refreshIndex() }
         lifecycleScope.launch(Dispatchers.IO) { store.loadApps() }
     }
 
@@ -165,14 +165,6 @@ class LaunchActivity : ComponentActivity() {
                 if (learn != null) store.record(store.engine(), learn, candidate, now)
             }
             finishAndRemoveTask()
-        }
-    }
-
-    private fun refreshIndexIfStale(store: Store) {
-        val owners = store.indexOwners
-        if (owners.isEmpty() || System.currentTimeMillis() - store.index.updated < GithubIndex.MAX_AGE_MS) return
-        lifecycleScope.launch(Dispatchers.IO) {
-            runCatching { GithubIndex.fetch(owners) }.onSuccess { store.saveIndex(it) }
         }
     }
 }

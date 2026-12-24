@@ -36,6 +36,18 @@ def sh(command, check=True):
     return adb("shell", command, check=check).decode(errors="replace")
 
 
+def root():
+    """Makes adb run as root. That restarts adb on the device, which can cut off the very call that asks for it, so what
+    counts is who the shell is afterwards."""
+    for _ in range(10):
+        adb("root", check=False)
+        adb("wait-for-device")
+        if sh("id -u", check=False).strip() == "0":
+            return
+        time.sleep(1)
+    raise Failed("adb did not become root")
+
+
 def check_crash():
     """Fails if Kvick has crashed (Kotlin or native) or stopped answering since the log was cleared."""
     crash = sh("logcat -d -b crash")
@@ -200,8 +212,7 @@ def smoke():
     step("files from an earlier version, and one that is damaged")
     # Root, which the emulator allows, to write the app's files; written in place, so they stay the app's.
     sh(f"am force-stop {PKG}")
-    adb("root")
-    adb("wait-for-device")
+    root()
     files = f"/data/data/{PKG}/files"
     old = ('{"entries":{"https://example.com/old":{"target":{"type":"io.github.hexagon.kvick.core.Target.Open",'
            '"uri":"https://example.com/old"},"title":"Old","subtitle":"example.com/old","times":[1],"inputs":["zz old"]},'

@@ -1,17 +1,21 @@
 package io.github.hexagon.kvick.desktop
 
 import io.github.hexagon.kvick.core.Candidate
+import io.github.hexagon.kvick.core.GithubIndex
 import io.github.hexagon.kvick.core.GithubRepoResolver
 import io.github.hexagon.kvick.core.Hint
 import io.github.hexagon.kvick.core.InstalledApp
 import io.github.hexagon.kvick.core.Kvick
 import io.github.hexagon.kvick.core.Registry
 import io.github.hexagon.kvick.core.Repo
+import io.github.hexagon.kvick.core.RepoIndex
 import io.github.hexagon.kvick.core.RuleSet
 import io.github.hexagon.kvick.core.RulesException
 import io.github.hexagon.kvick.core.RulesFile
 import io.github.hexagon.kvick.core.Shortcut
 import io.github.hexagon.kvick.core.Usage
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -27,12 +31,6 @@ data class Settings(
     /** False until the settings have been shown once, on the first start. */
     val onboarded: Boolean = false,
 )
-
-@Serializable
-data class RepoIndex(val updated: Long = 0, val repos: List<IndexedRepo> = emptyList())
-
-@Serializable
-data class IndexedRepo(val owner: String, val name: String, val description: String? = null)
 
 /**
  * Everything Kvick keeps on the computer, in one folder: %APPDATA%\Kvick on Windows, ~/.config/kvick elsewhere.
@@ -163,10 +161,21 @@ class Store(val dir: File = defaultDir()) {
         engine = null
     }
 
-    fun saveIndex(i: RepoIndex) {
-        index = i
-        write(indexFile, i)
-        engine = null
+    private val github = GithubIndex { githubGet(it) }
+    private val indexLock = Mutex()
+
+    /**
+     * Fetches the repositories of the owners that are due (a day after a success, an hour after most failures), or of
+     * all of them with [force]. One refresh at a time. Call it off the main thread.
+     */
+    suspend fun refreshIndex(force: Boolean = false): RepoIndex = indexLock.withLock {
+        val next = github.refresh(index, indexOwners, System.currentTimeMillis(), force)
+        if (next != index) {
+            index = next
+            write(indexFile, next)
+            engine = null
+        }
+        next
     }
 
     /** Records a run, so the engine learns from it. */

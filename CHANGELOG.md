@@ -10,6 +10,11 @@
 - A shortcut written in `rules.toml` without `https://` (`hn = "news.ycombinator.com"`) works.
 - Android: stricter checks of what other apps may ask of Kvick. A link that the phone refuses shows a message instead of
   closing Kvick.
+- The GitHub repository index keeps working when something goes wrong: a misspelled or deleted owner no longer stops the
+  others from being updated, an owner that fails keeps the repositories it had, and Kvick waits before it asks again
+  (an hour, a day for an owner that does not exist, or until GitHub's request limit resets) in place of asking each time it
+  opens. The *github* pack's settings say what is wrong. On Windows the index is also updated while Kvick keeps running,
+  not only when it starts.
 
 ## 0.1.4
 

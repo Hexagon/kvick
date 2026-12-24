@@ -156,8 +156,8 @@ def smoke():
     box("ASSIST")
     type_text("w typesetting")
     find(r"wikipedia\.org/w/index\.php\?search=typesetting")
-    # For a screen reader: the first row has one name, with title and address, and the settings button is not "⚙".
-    find(r".+, .*wikipedia\.org/w/index\.php\?search=typesetting")
+    # For a screen reader: the first row has one name, title and description, and the settings button is not "⚙".
+    find(r"wikipedia\.org/w/index\.php\?search=typesetting, .+")
     find("^Kvick settings$")
 
     step("TEMP events")

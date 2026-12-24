@@ -152,6 +152,19 @@ Android och Windows har samma editor; bara formulären är plattformsspecifika.
 - Paketinställningar av typen `list` visas som en lista där varje post ändras eller tas bort för sig. De sparas som
   förut, kommaseparerade.
 
+## Länkar som öppnas
+
+En policy för allt som öppnas (`core/Links.kt`), oavsett om regeln är skriven, inklistrad eller importerad:
+
+| Schema | Egna regler | Import |
+|---|---|---|
+| `https`, `http`, `geo`, `tel`, `sms`, `mailto`, och `app:` i genvägar | öppnas | förvalt |
+| Andra appars scheman (`spotify:`, `obsidian:` …), eller ett schema som kommer ur en platshållare | öppnas | visas, inte förvalt |
+| `file:`, `javascript:`, `intent:`, `content:`, `data:` med flera, och sökvägar utan schema | öppnas aldrig, raden säger varför | visas, går inte att välja |
+
+Den ifyllda länken kontrolleras, så värden i `[defaults]` och gammal historik omfattas också. Modellens regelförslag är
+snävare ([local-inference](../local-inference.md)). En genväg utan schema (`news.ycombinator.com`) får `https://`.
+
 ## Import och export
 
 Under *Your rules* → *Import and export*. Logiken finns i `core/RulesImport.kt`, så Android och Windows gör likadant.

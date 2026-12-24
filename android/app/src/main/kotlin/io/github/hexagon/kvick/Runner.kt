@@ -6,6 +6,7 @@ import android.content.Intent
 import android.provider.AlarmClock
 import android.widget.Toast
 import androidx.core.net.toUri
+import io.github.hexagon.kvick.core.Links
 import io.github.hexagon.kvick.core.Target
 
 /** Does what a candidate says: opens a link (the app that handles it, or the browser), starts an app, a timer or an
@@ -26,7 +27,9 @@ object Runner {
             }
             is Target.Settings -> return SettingsScreens.intents(target.page).any { start(context, it) }
                 .also { if (!it) Toast.makeText(context, R.string.no_app, Toast.LENGTH_SHORT).show() }
-            is Target.Open -> Intent(Intent.ACTION_VIEW, target.uri.toUri())
+            is Target.Open -> if (Links.kind(target.uri) == Links.Kind.BLOCKED) {
+                return false.also { Toast.makeText(context, Links.BLOCKED_MESSAGE, Toast.LENGTH_LONG).show() }
+            } else Intent(Intent.ACTION_VIEW, target.uri.toUri())
             is Target.Alarm -> Intent(AlarmClock.ACTION_SET_ALARM)
                 .putExtra(AlarmClock.EXTRA_HOUR, target.hour)
                 .putExtra(AlarmClock.EXTRA_MINUTES, target.minute)
@@ -39,7 +42,8 @@ object Runner {
         return try {
             context.startActivity(intent)
             true
-        } catch (_: ActivityNotFoundException) {
+        } catch (_: RuntimeException) {
+            // No app for it, or the system or that app refuses the link: say so instead of closing Kvick.
             Toast.makeText(context, R.string.no_app, Toast.LENGTH_SHORT).show()
             false
         }

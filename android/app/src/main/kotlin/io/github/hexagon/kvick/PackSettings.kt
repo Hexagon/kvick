@@ -28,11 +28,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import io.github.hexagon.kvick.core.OwnerFetch
+import io.github.hexagon.kvick.core.RepoIndex
 import io.github.hexagon.kvick.core.RulesFile
 import io.github.hexagon.kvick.core.Setting
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.DateFormat
+import java.util.Date
 
 /** The rule packs, one row each: name, triggers, and how many settings it has. A tap opens [PackScreen]. */
 @Composable
@@ -77,7 +81,7 @@ fun PackScreen(store: Store, pack: RulesFile, onBack: () -> Unit) {
     val values = remember { mutableStateMapOf<String, String>().apply { pack.setting.forEach { put(it.key, store.settings.values[it.key].orEmpty()) } } }
     var saved by remember { mutableStateOf<String?>(null) }
     val usesIndex = pack.rule.any { it.resolve == "github_repo" }
-    var indexState by remember { mutableStateOf(indexSummary(store.index)) }
+    var indexState by remember { mutableStateOf<RepoIndex?>(store.index) }
     val savedText = stringResource(R.string.pack_saved)
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -94,18 +98,14 @@ fun PackScreen(store: Store, pack: RulesFile, onBack: () -> Unit) {
         if (pack.setting.isNotEmpty()) {
             Text(stringResource(R.string.pack_settings), style = MaterialTheme.typography.titleMedium)
             pack.setting.forEach { st -> SettingField(st, values[st.key].orEmpty()) { values[st.key] = it; saved = null } }
-            if (usesIndex) Text(indexState, style = MaterialTheme.typography.bodySmall)
+            if (usesIndex) Text(indexState?.let { indexSummary(it) } ?: stringResource(R.string.index_updating), style = MaterialTheme.typography.bodySmall)
             Button(onClick = {
                 store.saveValues(values.toMap())
                 saved = savedText
                 if (usesIndex && store.indexOwners.isNotEmpty()) {
-                    indexState = "…"
+                    indexState = null
                     scope.launch {
-                        indexState = withContext(Dispatchers.IO) {
-                            runCatching { GithubIndex.fetch(store.indexOwners) }
-                                .map { store.saveIndex(it); indexSummary(it) }
-                                .getOrElse { it.message ?: it.toString() }
-                        }
+                        indexState = withContext(Dispatchers.IO) { store.refreshIndex(force = true) }
                     }
                 }
             }) { Text(stringResource(R.string.pack_save)) }
@@ -203,4 +203,25 @@ private fun ListSettingField(st: Setting, value: String, onChange: (String) -> U
             ) { Text(stringResource(R.string.setting_list_add)) }
         }
     }
+}
+
+/** How large and how old the repository index is, and what is wrong with the owners that could not be fetched. */
+@Composable
+private fun indexSummary(i: RepoIndex): String {
+    fun time(at: Long) = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(at))
+    val lines = mutableListOf(
+        if (i.updated == 0L) stringResource(R.string.index_empty)
+        else pluralStringResource(R.plurals.index_summary, i.repos.size, i.repos.size, time(i.updated)),
+    )
+    i.owners.values.firstOrNull { it.rateLimited }?.let { lines += stringResource(R.string.index_rate_limited, time(it.next)) }
+    i.owners.forEach { (owner, f) ->
+        val failure = f.failure
+        when {
+            failure == null || f.rateLimited -> {}
+            f.notFound -> lines += stringResource(R.string.index_not_found, owner)
+            failure == OwnerFetch.NO_ANSWER -> lines += stringResource(R.string.index_no_answer, owner, time(f.next))
+            else -> lines += stringResource(R.string.index_error, owner, failure, time(f.next))
+        }
+    }
+    return lines.joinToString("\n")
 }

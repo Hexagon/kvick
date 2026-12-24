@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import io.github.hexagon.kvick.core.Links
 import io.github.hexagon.kvick.core.RulesImport
 import io.github.hexagon.kvick.core.RulesImport.Status
 import kotlinx.coroutines.Dispatchers
@@ -129,17 +130,22 @@ internal fun ImportPage(app: App, text: String, imported: String, back: () -> Un
 @Composable
 private fun ImportRow(item: RulesImport.Item, on: Boolean, set: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox, onValueChange = set).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().toggleable(on, enabled = !item.blocked, role = Role.Checkbox, onValueChange = set).padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(on, onCheckedChange = null)
+        Checkbox(on, onCheckedChange = null, enabled = !item.blocked)
         Column(Modifier.weight(1f)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
             when (item.status) {
                 Status.REPLACES_OWN -> Text("Replaces yours", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 Status.REPLACES_DEFAULT -> Text("Replaces the default on this computer", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 else -> Unit
+            }
+            when (item.link) {
+                Links.Kind.BLOCKED -> Text("Not a link Kvick opens, so it can’t be imported", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Links.Kind.OTHER -> Text("Not a web link: opens another app", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Links.Kind.KNOWN -> Unit
             }
             item.lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }

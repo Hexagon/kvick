@@ -1,5 +1,7 @@
 package io.github.hexagon.kvick.desktop
 
+import io.github.hexagon.kvick.core.OwnerFetch
+import io.github.hexagon.kvick.core.RepoIndex
 import io.github.hexagon.kvick.core.RulesImport
 import io.github.hexagon.kvick.core.SettingsPages
 import io.github.hexagon.kvick.core.Target
@@ -52,6 +54,22 @@ class DesktopTest {
     }
 
     @Test
+    fun theIndexSummarySaysWhatFailed() {
+        assertEquals("No repositories indexed yet.", indexSummary(RepoIndex()))
+        val lines = indexSummary(
+            RepoIndex(1, emptyList(), mapOf(
+                "ok" to OwnerFetch(1, 2),
+                "typo" to OwnerFetch(1, 2, 404),
+                "a" to OwnerFetch(1, 2, 403),
+                "b" to OwnerFetch(1, 2, 403),
+                "down" to OwnerFetch(1, 2, 502),
+            )),
+        ).lines()
+        assertEquals(4, lines.size, "the limit is said once, and nothing about the owner that works")
+        assertEquals("typo: not found on GitHub. Check the spelling.", lines[2])
+    }
+
+    @Test
     fun durations() {
         assertEquals("10 min", Runner.duration(600))
         assertEquals("1 h 30 min", Runner.duration(5400))
@@ -85,5 +103,10 @@ class DesktopTest {
         assertNull(readRulesFile(file), "not text")
         file.writeBytes(ByteArray(RulesImport.MAX_BYTES + 1) { 0x20 })
         assertNull(readRulesFile(file), "too large")
+    }
+
+    @Test
+    fun filesAreNotOpened() {
+        for (uri in listOf("file:///tmp/x", "\\\\host\\x", "C:\\x", "/tmp/x", "x")) assertFalse(Runner.open(uri), uri)
     }
 }

@@ -28,7 +28,15 @@ object RulesImport {
      * One thing to import: a shortcut, a `[defaults]` value, or all the rules of a trigger (they belong together: a
      * trigger in the user's file replaces the packs' rules for it). [lines] is what it does, for the user to read.
      */
-    data class Item(val kind: Kind, val name: String, val lines: List<String>, val status: Status) {
+    data class Item(
+        val kind: Kind,
+        val name: String,
+        val lines: List<String>,
+        val status: Status,
+        /** The strictest kind of link in it. [Links.Kind.OTHER] is not picked beforehand, and BLOCKED cannot be. */
+        val link: Links.Kind = Links.Kind.KNOWN,
+    ) {
+        val blocked get() = link == Links.Kind.BLOCKED
         val key get() = "$kind:$name"
     }
 
@@ -39,9 +47,9 @@ object RulesImport {
         internal val text: String,
         internal val file: RulesFile,
     ) {
-        /** The [Item.key]s picked beforehand: everything that replaces nothing of the user's own. */
+        /** The [Item.key]s picked beforehand: everything that replaces nothing of the user's own and opens known links. */
         val suggested: Set<String>
-            get() = items.filter { it.status == Status.NEW || it.status == Status.REPLACES_DEFAULT }.map { it.key }.toSet()
+            get() = items.filter { it.link == Links.Kind.KNOWN && (it.status == Status.NEW || it.status == Status.REPLACES_DEFAULT) }.map { it.key }.toSet()
     }
 
     /**
@@ -68,7 +76,8 @@ object RulesImport {
                 name in packRules -> Status.REPLACES_DEFAULT
                 else -> Status.NEW
             }
-            Item(Kind.SHORTCUT, name, listOf(RulesEditor.aliasValue(value)), status)
+            val target = RulesEditor.aliasValue(value)
+            Item(Kind.SHORTCUT, name, listOf(target), status, if (target.startsWith(Shortcut.APP_SCHEME)) Links.Kind.KNOWN else Links.kind(target))
         }
         val commands = fileRules.map { (trigger, rules) ->
             val mine = ownRules[trigger]
@@ -79,7 +88,7 @@ object RulesImport {
                 trigger in packRules -> Status.REPLACES_DEFAULT
                 else -> Status.NEW
             }
-            Item(Kind.COMMAND, trigger, rules.map { "${it.trigger} ${RulesEditor.wordsOf(it)}".trim() + " → " + (it.open ?: it.action) }, status)
+            Item(Kind.COMMAND, trigger, rules.map { "${it.trigger} ${RulesEditor.wordsOf(it)}".trim() + " → " + (it.open ?: it.action) }, status, rules.mapNotNull { it.open }.maxOfOrNull(Links::templateKind) ?: Links.Kind.KNOWN)
         }
 
         val set = values.filterValues { it.isNotBlank() } + own.defaults
@@ -92,20 +101,20 @@ object RulesImport {
                 value -> Status.SAME
                 else -> Status.REPLACES_OWN
             }
-            Item(Kind.DEFAULT, key, listOf(value), status)
+            Item(Kind.DEFAULT, key, listOf(value), status, if (key == "search_url") Links.templateKind(value) else Links.Kind.KNOWN)
         }
         return Plan(aliases + commands + defaults, settings.filter { it.required && it.default.isBlank() }, clean, file)
     }
 
     /**
-     * The user's rules [text] with the items of [plan] whose key is in [picked]. When the user has nothing of their
+     * The user's rules [text] with the items of [plan] whose key is in [picked], never a blocked one. When the user has nothing of their
      * own yet ([untouched]) and picks everything, it is the imported file as it is, with its comments, so an
      * exported file comes back unchanged on a new device.
      */
     fun apply(text: String, plan: Plan, picked: Set<String>, untouched: Boolean): String {
         val file = plan.file
         val items = plan.items.filter { it.status != Status.SAME }
-        val chosen = items.filter { it.key in picked }
+        val chosen = items.filter { it.key in picked && !it.blocked }
         if (chosen.isEmpty()) return text
         if (untouched && chosen.size == items.size && file.pack == null && file.setting.isEmpty()) return plan.text
 

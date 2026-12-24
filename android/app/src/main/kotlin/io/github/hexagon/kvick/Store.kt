@@ -3,16 +3,20 @@ package io.github.hexagon.kvick
 import android.content.Context
 import android.content.Intent
 import io.github.hexagon.kvick.core.Hint
+import io.github.hexagon.kvick.core.GithubIndex
 import io.github.hexagon.kvick.core.GithubRepoResolver
 import io.github.hexagon.kvick.core.InstalledApp
 import io.github.hexagon.kvick.core.Shortcut
 import io.github.hexagon.kvick.core.Kvick
 import io.github.hexagon.kvick.core.Registry
 import io.github.hexagon.kvick.core.Repo
+import io.github.hexagon.kvick.core.RepoIndex
 import io.github.hexagon.kvick.core.RuleSet
 import io.github.hexagon.kvick.core.RulesException
 import io.github.hexagon.kvick.core.RulesFile
 import io.github.hexagon.kvick.core.Usage
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -32,12 +36,6 @@ data class Settings(
     val useModel: Boolean = true,
 )
 
-@Serializable
-data class RepoIndex(val updated: Long = 0, val repos: List<IndexedRepo> = emptyList())
-
-@Serializable
-data class IndexedRepo(val owner: String, val name: String, val description: String? = null)
-
 /**
  * Everything Kvick keeps on the device, in the app's private files: settings, the user's rules.toml, the usage
  * history and the repository index. Nothing here leaves the device.
@@ -52,6 +50,18 @@ class Store private constructor(private val context: Context) {
     private val rulesFile = File(dir, "rules.toml")
     private val usageFile = File(dir, "usage.json")
     private val indexFile = File(dir, "repo-index.json")
+
+    /**
+     * A random secret of this installation, never backed up. Kvick puts it in intents to its own exported activities
+     * that do more than open them, so they can tell those from another app's.
+     */
+    val token: String by lazy {
+        val file = File(context.noBackupFilesDir, "token")
+        runCatching { file.readText() }.getOrNull()?.takeIf { it.length == TOKEN_LENGTH }
+            ?: ByteArray(TOKEN_LENGTH / 2).also { java.security.SecureRandom().nextBytes(it) }
+                .joinToString("") { "%02x".format(it) }
+                .also { runCatching { file.writeText(it) } }
+    }
 
     var settings: Settings = migrate(read(settingsFile) ?: Settings())
         private set
@@ -78,7 +88,7 @@ class Store private constructor(private val context: Context) {
         changed.forEach { (k, v) -> if (v.isBlank()) next.remove(k) else next[k] = v.trim() }
         saveSettings(settings.copy(values = next))
     }
-    var index: RepoIndex = read(indexFile) ?: RepoIndex()
+    @Volatile var index: RepoIndex = read(indexFile) ?: RepoIndex()
         private set
     private var usage: Usage = read(usageFile) ?: Usage()
 
@@ -188,10 +198,21 @@ class Store private constructor(private val context: Context) {
         engine = null
     }
 
-    fun saveIndex(i: RepoIndex) {
-        index = i
-        write(indexFile, i)
-        engine = null
+    private val github = GithubIndex { githubGet(it) }
+    private val indexLock = Mutex()
+
+    /**
+     * Fetches the repositories of the owners that are due (a day after a success, an hour after most failures), or of
+     * all of them with [force]. One refresh at a time. Call it off the main thread.
+     */
+    suspend fun refreshIndex(force: Boolean = false): RepoIndex = indexLock.withLock {
+        val next = github.refresh(index, indexOwners, System.currentTimeMillis(), force)
+        if (next != index) {
+            index = next
+            write(indexFile, next)
+            engine = null
+        }
+        next
     }
 
     /** Records a run, so the engine learns from it. Writes a small file: call it off the main thread. */
@@ -223,6 +244,8 @@ class Store private constructor(private val context: Context) {
     }
 
     companion object {
+        private const val TOKEN_LENGTH = 64
+
         // Holds the application context only, which lives as long as the process.
         @android.annotation.SuppressLint("StaticFieldLeak")
         @Volatile private var instance: Store? = null

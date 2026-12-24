@@ -197,6 +197,8 @@ private fun MainPage(
     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
     Text(stringResource(R.string.tagline), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+    FileProblems(store)
+
     // The one thing that matters on first run: a way to open Kvick. Shown until the assistant gesture is set.
     if (!assistant) {
         androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
@@ -226,6 +228,21 @@ private fun MainPage(
         SettingsRow(stringResource(R.string.model_title), modelSummary(store, modelCheck)) { open(Page.MODEL) }
         SettingsRow(stringResource(R.string.privacy_title), stringResource(R.string.privacy_summary)) { open(Page.PRIVACY) }
         SettingsRow(stringResource(R.string.about_title), "Kvick $version") { open(Page.ABOUT) }
+    }
+}
+
+/** Says that saved files could not be read and were set aside, or that the last save failed. */
+@Composable
+private fun FileProblems(store: Store) {
+    var damaged by remember { mutableStateOf(store.settings.damaged) }
+    store.saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (damaged.isEmpty()) return
+    androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.damaged_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.damaged_text, damaged.sorted().joinToString { "$it.bad" }), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { store.dismissDamaged(); damaged = emptySet() }) { Text(stringResource(R.string.damaged_ok)) }
+        }
     }
 }
 

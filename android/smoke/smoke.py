@@ -194,6 +194,31 @@ def smoke():
     time.sleep(2)
     check_crash()
 
+    step("files from an earlier version, and one that is damaged")
+    # Root, which the emulator allows, to write the app's files; written in place, so they stay the app's.
+    sh(f"am force-stop {PKG}")
+    adb("root")
+    adb("wait-for-device")
+    files = f"/data/data/{PKG}/files"
+    old = ('{"entries":{"https://example.com/old":{"target":{"type":"io.github.hexagon.kvick.core.Target.Open",'
+           '"uri":"https://example.com/old"},"title":"Old","subtitle":"example.com/old","times":[1],"inputs":["zz old"]},'
+           '"x":{"target":{"type":"gone"},"title":"","subtitle":""}}}')
+    sh(f"echo '{old}' > {files}/usage.json; echo '{{\"onboarded\":tr' > {files}/settings.json")
+    start("SettingsActivity")
+    find("^Some saved data could not be read$")
+    find(r"as settings\.json\.bad\.")
+    tap("^OK$")
+    start("SettingsActivity")
+    find("^Your rules$", scroll=True)
+    if any(label(n) == "Some saved data could not be read" for n in nodes()):
+        raise Failed("The message came back after OK")
+    if '"onboarded":tr' not in sh(f"cat {files}/settings.json.bad"):
+        raise Failed("The damaged file was not kept")
+    box("ASSIST")
+    type_text("zz old")
+    find(r"^(Old|example\.com/old)$")
+    sh(f"am force-stop {PKG}")
+
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)

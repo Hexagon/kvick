@@ -153,6 +153,7 @@ internal fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bo
 @Composable
 private fun GeneralPage(app: App) {
     Heading("General")
+    FileProblems(app.store)
     run {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -199,6 +200,25 @@ private fun GeneralPage(app: App) {
     Section("Files")
     Hint("Settings, your rules.toml and the history are in ${app.store.dir}. rules.toml is the same format as on Android.")
     OutlinedButton(onClick = { runCatching { Desktop.getDesktop().open(app.store.dir) } }) { Text("Open the folder") }
+}
+
+/** Says that saved files could not be read and were set aside, or that the last save failed. */
+@Composable
+private fun FileProblems(store: Store) {
+    var damaged by remember { mutableStateOf(store.settings.damaged) }
+    store.saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (damaged.isEmpty()) return
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Some saved data could not be read", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Kvick started over without it. The unreadable file is kept in Kvick's folder as " +
+                    "${damaged.sorted().joinToString { "$it.bad" }}. Your rules are not affected.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            OutlinedButton(onClick = { store.dismissDamaged(); damaged = emptySet() }) { Text("OK") }
+        }
+    }
 }
 
 /** Click, then press the new shortcut. Esc cancels. */

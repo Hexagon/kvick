@@ -1,6 +1,12 @@
 package io.github.hexagon.kvick.core
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
 import kotlin.math.exp
 
 /**
@@ -58,6 +64,40 @@ data class Usage(val entries: Map<String, Entry> = emptyMap()) {
         const val MAX_INPUTS = 8
         const val MAX_ENTRIES = 500
         private const val TAU_MS = 14.0 * 24 * 3600 * 1000
+
+        /** Up to 0.1.4 a target's type was saved as its class name: this prefix and one of [OLD_TYPES]. */
+        private const val OLD_PREFIX = "io.github.hexagon.kvick.core.Target."
+        private val OLD_TYPES = mapOf(
+            "Open" to "open", "Timer" to "timer", "Alarm" to "alarm", "Settings" to "settings", "App" to "app",
+            "AddAlias" to "add-alias", "Configure" to "configure", "Copy" to "copy", "Notice" to "notice",
+        )
+        private val json = Json { ignoreUnknownKeys = true }
+
+        /**
+         * Reads a saved history, also one from an earlier version. An entry that cannot be read is left out, so it
+         * does not take the others with it; throws an [IllegalArgumentException] if [text] is not a history at all.
+         */
+        fun decode(text: String): Usage {
+            val entries = json.parseToJsonElement(text).jsonObject["entries"]?.jsonObject
+                ?: throw IllegalArgumentException("No entries")
+            return Usage(
+                entries.mapNotNull { (key, e) ->
+                    try {
+                        key to json.decodeFromJsonElement<Entry>(withCurrentType(e))
+                    } catch (_: IllegalArgumentException) {
+                        null
+                    }
+                }.toMap(),
+            )
+        }
+
+        private fun withCurrentType(entry: JsonElement): JsonElement {
+            if (entry !is JsonObject) return entry
+            val target = entry["target"] as? JsonObject ?: return entry
+            val type = (target["type"] as? JsonPrimitive)?.content ?: return entry
+            val current = OLD_TYPES[type.removePrefix(OLD_PREFIX)].takeIf { type.startsWith(OLD_PREFIX) } ?: return entry
+            return JsonObject(entry + ("target" to JsonObject(target + ("type" to JsonPrimitive(current)))))
+        }
 
         fun match(input: String, earlier: String): Double {
             if (input == earlier) return 1.0

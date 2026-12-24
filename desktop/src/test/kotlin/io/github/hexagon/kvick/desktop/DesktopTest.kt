@@ -1,5 +1,7 @@
 package io.github.hexagon.kvick.desktop
 
+import io.github.hexagon.kvick.core.OwnerFetch
+import io.github.hexagon.kvick.core.RepoIndex
 import io.github.hexagon.kvick.core.RulesImport
 import io.github.hexagon.kvick.core.SettingsPages
 import io.github.hexagon.kvick.core.Target
@@ -49,6 +51,22 @@ class DesktopTest {
             "Visual Studio Code\tMicrosoft.VisualStudioCode\r\n\r\nbroken line\r\n"
         val apps = Apps.parseStartApps(out)
         assertEquals(listOf("Notepad", "Visual Studio Code"), apps.map { it.label })
+    }
+
+    @Test
+    fun theIndexSummarySaysWhatFailed() {
+        assertEquals("No repositories indexed yet.", indexSummary(RepoIndex()))
+        val lines = indexSummary(
+            RepoIndex(1, emptyList(), mapOf(
+                "ok" to OwnerFetch(1, 2),
+                "typo" to OwnerFetch(1, 2, 404),
+                "a" to OwnerFetch(1, 2, 403),
+                "b" to OwnerFetch(1, 2, 403),
+                "down" to OwnerFetch(1, 2, 502),
+            )),
+        ).lines()
+        assertEquals(4, lines.size, "the limit is said once, and nothing about the owner that works")
+        assertEquals("typo: not found on GitHub. Check the spelling.", lines[2])
     }
 
     @Test

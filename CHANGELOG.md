@@ -5,6 +5,11 @@
 - Import and export under *Your rules*: save your rules to a file or share them, and import a file or pasted text, such
   as a copy from another device, a friend's rules or a pack. You see what each part opens and what it would replace,
   and pick what to add; nothing of yours is replaced unless you pick it. No new permissions. Also on Windows.
+- The GitHub repository index keeps working when something goes wrong: a misspelled or deleted owner no longer stops the
+  others from being updated, an owner that fails keeps the repositories it had, and Kvick waits before it asks again
+  (an hour, a day for an owner that does not exist, or until GitHub's request limit resets) in place of asking each time it
+  opens. The *github* pack's settings say what is wrong. On Windows the index is also updated while Kvick keeps running,
+  not only when it starts.
 
 ## 0.1.4
 

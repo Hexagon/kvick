@@ -80,7 +80,7 @@ class App(val store: Store) {
         registerShortcut(hotkey)
         Autostart.refresh()
         scope.launch(Dispatchers.IO) { store.loadApps(0) }
-        refreshIndexIfStale()
+        scope.launch(Dispatchers.IO) { store.refreshIndex() }
         when {
             firstRun || settings -> openSettings()
             !hidden && !shortcut.supported -> show()
@@ -108,6 +108,8 @@ class App(val store: Store) {
         opening++
         launcherVisible = true
         scope.launch(Dispatchers.IO) { store.loadApps() }
+        // Here too: the app may run for weeks. It only asks when a day has passed.
+        scope.launch(Dispatchers.IO) { store.refreshIndex() }
     }
 
     fun hide() {
@@ -125,12 +127,6 @@ class App(val store: Store) {
 
     fun notify(title: String, text: String) {
         tray?.sendNotification(Notification(title, text, Notification.Type.Info))
-    }
-
-    fun refreshIndexIfStale() {
-        val owners = store.indexOwners
-        if (owners.isEmpty() || System.currentTimeMillis() - store.index.updated < GithubIndex.MAX_AGE_MS) return
-        scope.launch(Dispatchers.IO) { runCatching { GithubIndex.fetch(owners) }.onSuccess { store.saveIndex(it) } }
     }
 
     @Composable

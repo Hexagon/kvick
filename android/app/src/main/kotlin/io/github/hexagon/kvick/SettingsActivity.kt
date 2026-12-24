@@ -45,8 +45,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.DateFormat
-import java.util.Date
 
 /** Setup and settings: the ways to open Kvick, GitHub, the user's rules and the history. */
 class SettingsActivity : ComponentActivity() {
@@ -416,7 +414,3 @@ private fun AboutPage(back: () -> Unit) {
 private fun Section(title: String) {
     Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
 }
-
-internal fun indexSummary(i: RepoIndex): String =
-    if (i.updated == 0L) "No repositories indexed yet."
-    else "${i.repos.size} repositories, updated ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(i.updated))}."

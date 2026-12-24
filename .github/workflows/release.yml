@@ -24,36 +24,26 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      name: ${{ steps.v.outputs.name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0 # the earlier tags, for the compare link in the release notes
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Version from the tag
         id: v
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          v="${TAG#v}"; v="${v#.}"          # v1.2.3 and v.1.2.3 both give 1.2.3
-          IFS=.- read -r major minor patch _ <<< "$v"
-          [[ "$major$minor$patch" =~ ^[0-9]+$ ]] || { echo "Not a version: $TAG"; exit 1; }
-          # versionCode grows with every release, as Google Play requires: the pre-release number (1-98) is the
-          # last two digits, and the final release is 99. 0.1.0-beta.15 → 10015, 0.1.0 → 10099, 0.1.1 → 10199.
-          pre=0
-          if [[ "$v" == *-* ]]; then
-            pre="${v##*[!0-9]}"
-            [[ "$pre" =~ ^[0-9]+$ && "$pre" -ge 1 && "$pre" -le 98 ]] || { echo "Pre-release number must be 1-98: $TAG"; exit 1; }
-          else
-            pre=99
-          fi
+          scripts/version.sh "$TAG" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "name=$v" >> "$GITHUB_OUTPUT"
-          echo "code=$((major * 1000000 + minor * 10000 + patch * 100 + pre))" >> "$GITHUB_OUTPUT"
       - name: Keystore
         run: echo "${{ secrets.KVICK_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.jks"
       - name: Build
@@ -73,7 +63,7 @@ jobs:
           cp android/app/build/outputs/apk/foss/release/app-foss-release.apk "out/kvick-${{ steps.v.outputs.name }}-foss.apk"
           cp android/app/build/outputs/bundle/playRelease/app-play-release.aab "out/kvick-${{ steps.v.outputs.name }}.aab"
           (cd out && sha256sum * > SHA256SUMS)
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: out/*
       - name: GitHub release
@@ -128,35 +118,26 @@ jobs:
     needs: release
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.tag || github.ref }}
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Version from the tag
-        id: v
-        shell: bash
-        env:
-          TAG: ${{ inputs.tag || github.ref_name }}
-        run: |
-          v="${TAG#v}"; v="${v#.}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "name=$v" >> "$GITHUB_OUTPUT"
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Build
-        run: ./gradlew :desktop:test :desktop:createDistributable :desktop:packageMsi "-Pkvick.versionName=${{ steps.v.outputs.name }}"
+        run: ./gradlew :desktop:test :desktop:createDistributable :desktop:packageMsi "-Pkvick.versionName=${{ needs.release.outputs.name }}"
       - name: Zip and rename
         shell: pwsh
         env:
-          VERSION: ${{ steps.v.outputs.name }}
+          VERSION: ${{ needs.release.outputs.name }}
         run: ./scripts/package-windows.ps1 -Version $env:VERSION
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: out/*
       - name: Add to the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ steps.v.outputs.tag }}" out/* --clobber
+        run: gh release upload "${{ needs.release.outputs.tag }}" out/* --clobber

@@ -246,7 +246,8 @@ class Store(val dir: File = defaultDir()) {
     @Synchronized
     private fun writeText(f: File, text: String): String? {
         // The file itself if this is a link to it, as rules.toml may be to a synced folder.
-        val real = f.canonicalFile
+        // (Not canonicalFile, which does not follow links on Windows.)
+        val real = runCatching { f.toPath().toRealPath().toFile() }.getOrDefault(f)
         val tmp = File(real.parentFile, real.name + ".tmp")
         return try {
             FileOutputStream(tmp).use {

@@ -10,6 +10,10 @@
     <string name="copied">Copied %1$s</string>
     <string name="rules_error">Your rules.toml has an error, so only the defaults are used: %1$s</string>
 
+    <string name="damaged_title">Some saved data could not be read</string>
+    <string name="damaged_text">Kvick started over without it. The unreadable file is kept in the app\'s storage as %1$s. Your rules are not affected.</string>
+    <string name="damaged_ok">OK</string>
+
     <string name="open_title">Opening Kvick</string>
     <string name="open_choose">Pick one way to open Kvick. One is enough; the rest are extras.</string>
     <string name="open_gesture_title">1. The assistant gesture (recommended)</string>
@@ -71,6 +75,16 @@
     <string name="pack_commands">Commands</string>
     <string name="pack_save">Save</string>
     <string name="pack_saved">✓ Saved</string>
+    <string name="index_updating">Updating the repository index…</string>
+    <string name="index_empty">No repositories indexed yet.</string>
+    <plurals name="index_summary">
+        <item quantity="one">%1$d repository, updated %2$s.</item>
+        <item quantity="other">%1$d repositories, updated %2$s.</item>
+    </plurals>
+    <string name="index_not_found">%1$s: not found on GitHub. Check the spelling.</string>
+    <string name="index_rate_limited">GitHub takes no more requests from this network right now. Kvick tries again after %1$s.</string>
+    <string name="index_no_answer">%1$s: no answer from GitHub. Kvick tries again after %2$s.</string>
+    <string name="index_error">%1$s: GitHub answered with error %2$d. Kvick tries again after %3$s.</string>
     <string name="setting_list_hint">Comma separated.</string>
     <string name="setting_list_add">Add</string>
     <string name="setting_list_remove">Remove %1$s</string>
@@ -137,6 +151,8 @@
     <string name="rules_import_unset">These rules need a value for %1$s. Set it under [defaults] in Advanced.</string>
     <string name="rules_import_replaces_own">Replaces yours</string>
     <string name="rules_import_replaces_default">Replaces the default on this device</string>
+    <string name="rules_import_link_blocked">Not a link Kvick opens, so it can’t be imported</string>
+    <string name="rules_import_link_other">Not a web link: opens another app</string>
     <string name="rules_import_button">Import (%1$d)</string>
     <string name="rules_words_hint_timer">{duration} reads 10m, 1h30 or 90s.</string>
     <string name="rules_words_hint_alarm">{time} reads 7, 7:30 or 7pm; {label...} is the rest, as the alarm\'s label.</string>
@@ -149,6 +165,7 @@
     <string name="rules_save">Save</string>
     <string name="rules_help">Syntax</string>
 
+    <string name="enter_runs">Enter runs this</string>
     <string name="thinking">Asking the on-device model…</string>
     <string name="make_rule">Make a rule for “%1$s”</string>
     <string name="make_rule_sub">The on-device model writes one; you see it before it is added.</string>

@@ -5,6 +5,24 @@
 - Import and export under *Your rules*: save your rules to a file or share them, and import a file or pasted text, such
   as a copy from another device, a friend's rules or a pack. You see what each part opens and what it would replace,
   and pick what to add; nothing of yours is replaced unless you pick it. No new permissions. Also on Windows.
+- Rules and shortcuts open web links, maps, calls, messages and other apps' own links (`spotify:`), and no longer files,
+  scripts or paths. An import shows links that are not web links and does not pick them for you.
+- A shortcut written in `rules.toml` without `https://` (`hn = "news.ycombinator.com"`) works.
+- Android: stricter checks of what other apps may ask of Kvick. A link that the phone refuses shows a message instead of
+  closing Kvick.
+- The GitHub repository index keeps working when something goes wrong: a misspelled or deleted owner no longer stops the
+  others from being updated, an owner that fails keeps the repositories it had, and Kvick waits before it asks again
+  (an hour, a day for an owner that does not exist, or until GitHub's request limit resets) in place of asking each time it
+  opens. The *github* pack's settings say what is wrong. On Windows the index is also updated while Kvick keeps running,
+  not only when it starts.
+- Your rules, settings and history are safer. `rules.toml` is replaced in one step, so a crash or a full disk while
+  saving leaves the old file whole. Settings or a history that cannot be read are kept as `settings.json.bad` or
+  `usage.json.bad`, and the settings say so, in place of silently starting over. One unreadable entry no longer takes
+  the whole history with it. A save that fails says so. *Clear history* removes `usage.json.bad` too.
+- Kvick works better with a screen reader. The settings button and the buttons that remove a command have names, switches
+  are read with their text, and the best result is read out as it changes, with "Enter runs this". On Android the
+  order is the input box, then the results from the best. On Windows the app now includes Java Access Bridge, which NVDA
+  and JAWS need.
 
 ## 0.1.4
 

@@ -59,7 +59,7 @@ Plus en CLI på samma `core`, `rules.toml` och historik: `kvick gh croner` öppn
 | `s <sida>` | `ms-settings:`-adresser (`Runner.windowsSettings`), ett test kräver en sida för varje id i `SettingsPages` |
 | Timer, alarm | Windows har inget API för Klockans timer, så Kvick håller dem själv och säger till med en notis |
 | Autostart | `HKCU\…\Run` med `--tray`, bara från Kvick.exe |
-| Data | `%APPDATA%\Kvick`: `settings.json`, `rules.toml`, `usage.json`, `repo-index.json` |
+| Data | `%APPDATA%\Kvick`: `settings.json`, `rules.toml`, `usage.json`, `repo-index.json`. En fil som inte går att läsa sparas som `<namn>.bad` och inställningarna säger det. |
 
 ## Bygget
 

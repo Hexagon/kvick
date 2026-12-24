@@ -30,6 +30,10 @@ bara när inget i steg 1–3 gav en säker träff.
 ägare användaren har lagt in (hexagon, och sedan organisationer man följer). Utan inlagda ägare indexeras
 `github_owner`. Ett första ord som börjar ägarens namn är ägaren (`gh h s` → `hexagon/s…`, inte `hexagon/h-s`),
 och bland lika bra träffar kommer de mest använda först (frecency räknas in innan listan kortas).
+Ägarna hämtas var för sig (`GithubIndex` i `core`, HTTP-anropet ges av appen): en ägare som ger fel behåller sina
+gamla repon och stoppar inte de andra. Nytt försök efter en timme, efter ett dygn om ägaren inte finns, och tidigast
+när GitHubs gräns nollställs om den är nådd. Felet visas i github-paketets inställningar. ETag används inte: utan
+token räknas även ett 304-svar mot gränsen.
 Indexet sparas i Room. Ingen token behövs för publika repon, men en valfri PAT
 ger högre gräns för antalet anrop och tillgång till privata repon.
 

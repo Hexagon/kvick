@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import io.github.hexagon.kvick.core.Links
 import io.github.hexagon.kvick.core.RulesImport
 import io.github.hexagon.kvick.core.RulesImport.Status
 import kotlinx.coroutines.Dispatchers
@@ -163,11 +164,11 @@ internal fun ImportPage(store: Store, text: String, back: () -> Unit) {
 @Composable
 private fun ImportRow(item: RulesImport.Item, on: Boolean, set: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox, onValueChange = set).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().toggleable(on, enabled = !item.blocked, role = Role.Checkbox, onValueChange = set).padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(on, onCheckedChange = null)
+        Checkbox(on, onCheckedChange = null, enabled = !item.blocked)
         Column(Modifier.weight(1f)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
             val note = when (item.status) {
@@ -181,6 +182,14 @@ private fun ImportRow(item: RulesImport.Item, on: Boolean, set: (Boolean) -> Uni
                     style = MaterialTheme.typography.bodySmall,
                     color = if (item.status == Status.REPLACES_OWN) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 )
+            }
+            val linkNote = when (item.link) {
+                Links.Kind.BLOCKED -> R.string.rules_import_link_blocked
+                Links.Kind.OTHER -> R.string.rules_import_link_other
+                Links.Kind.KNOWN -> null
+            }
+            if (linkNote != null) {
+                Text(stringResource(linkNote), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             // Every link in full: this is where the user sees what someone else's rules open.
             item.lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

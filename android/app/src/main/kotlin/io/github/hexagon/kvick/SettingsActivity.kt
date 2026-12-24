@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -41,12 +43,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.DateFormat
-import java.util.Date
 
 /** Setup and settings: the ways to open Kvick, GitHub, the user's rules and the history. */
 class SettingsActivity : ComponentActivity() {
@@ -63,6 +64,8 @@ class SettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val store = Store.get(this)
         if (!store.settings.onboarded) store.saveSettings(store.settings.copy(onboarded = true))
+        // Other apps may open the settings, but not choose what they show.
+        val own = intent.getStringExtra(EXTRA_TOKEN) == store.token
         setContent {
             KvickTheme {
                 Surface(Modifier.fillMaxSize()) {
@@ -71,8 +74,8 @@ class SettingsActivity : ComponentActivity() {
                         assistant = assistant.value,
                         openAssistantSettings = ::openAssistantSettings,
                         addTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::addTile else null,
-                        draft = intent.getStringExtra(EXTRA_RULES_DRAFT),
-                        initialPack = intent.getStringExtra(EXTRA_PACK),
+                        draft = if (own) intent.getStringExtra(EXTRA_RULES_DRAFT) else null,
+                        initialPack = if (own) intent.getStringExtra(EXTRA_PACK) else null,
                         tryIt = { startActivity(Intent(this, LaunchActivity::class.java).setAction(ACTION_TRY)); finish() },
                     )
                 }
@@ -104,6 +107,9 @@ class SettingsActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_TRY = "io.github.hexagon.kvick.TRY"
+
+        /** [Store.token]: the extras below count only with it. */
+        const val EXTRA_TOKEN = "io.github.hexagon.kvick.TOKEN"
 
         /** The user's rules.toml with a draft added ("Make a rule" without a model): shown, saved only on Save. */
         const val EXTRA_RULES_DRAFT = "io.github.hexagon.kvick.RULES_DRAFT"
@@ -194,6 +200,8 @@ private fun MainPage(
     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
     Text(stringResource(R.string.tagline), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+    FileProblems(store)
+
     // The one thing that matters on first run: a way to open Kvick. Shown until the assistant gesture is set.
     if (!assistant) {
         androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
@@ -223,6 +231,21 @@ private fun MainPage(
         SettingsRow(stringResource(R.string.model_title), modelSummary(store, modelCheck)) { open(Page.MODEL) }
         SettingsRow(stringResource(R.string.privacy_title), stringResource(R.string.privacy_summary)) { open(Page.PRIVACY) }
         SettingsRow(stringResource(R.string.about_title), "Kvick $version") { open(Page.ABOUT) }
+    }
+}
+
+/** Says that saved files could not be read and were set aside, or that the last save failed. */
+@Composable
+private fun FileProblems(store: Store) {
+    var damaged by remember { mutableStateOf(store.settings.damaged) }
+    store.saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (damaged.isEmpty()) return
+    androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.damaged_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.damaged_text, damaged.sorted().joinToString { "$it.bad" }), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { store.dismissDamaged(); damaged = emptySet() }) { Text(stringResource(R.string.damaged_ok)) }
+        }
     }
 }
 
@@ -307,11 +330,14 @@ private fun ModelPage(store: Store, modelCheck: ModelCheck?, setCheck: (ModelChe
     val modelStatus = modelCheck?.status
     var useModel by remember { mutableStateOf(store.settings.useModel) }
     if (Models.HAS_MODEL) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.material3.Switch(useModel, {
+        Row(
+            Modifier.heightIn(min = 48.dp).toggleable(useModel, role = Role.Switch, onValueChange = {
                 useModel = it
                 store.saveSettings(store.settings.copy(useModel = it))
-            })
+            }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Switch(useModel, onCheckedChange = null)
             Text(stringResource(R.string.model_use), modifier = Modifier.padding(start = 12.dp))
         }
     }
@@ -416,7 +442,3 @@ private fun AboutPage(back: () -> Unit) {
 private fun Section(title: String) {
     Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
 }
-
-internal fun indexSummary(i: RepoIndex): String =
-    if (i.updated == 0L) "No repositories indexed yet."
-    else "${i.repos.size} repositories, updated ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(i.updated))}."

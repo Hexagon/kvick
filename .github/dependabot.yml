@@ -1,0 +1,23 @@
+# Pull requests for the actions, which are pinned to commits in the workflows, and for gradle/libs.versions.toml.
+# A new version waits a week, so that a compromised one has time to be found.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      gradle:
+        patterns: ["*"]
+        update-types: [minor, patch]

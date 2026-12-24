@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -52,12 +53,15 @@ import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
+import io.github.hexagon.kvick.core.OwnerFetch
+import io.github.hexagon.kvick.core.RepoIndex
 import io.github.hexagon.kvick.core.RulesFile
 import io.github.hexagon.kvick.core.Setting
 import kotlinx.coroutines.Dispatchers
@@ -134,7 +138,7 @@ private fun NavItem(title: String, selected: Boolean, onClick: () -> Unit) {
                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else androidx.compose.ui.graphics.Color.Transparent,
                 RoundedCornerShape(8.dp),
             )
-            .clickable(onClick = onClick)
+            .selectable(selected, role = Role.Tab, onClick = onClick)
             .padding(12.dp, 10.dp),
     )
 }
@@ -151,6 +155,7 @@ internal fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bo
 @Composable
 private fun GeneralPage(app: App) {
     Heading("General")
+    FileProblems(app.store)
     run {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -186,8 +191,11 @@ private fun GeneralPage(app: App) {
     Section("Start")
     if (Autostart.supported) {
         var on by remember { mutableStateOf(Autostart.enabled) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(on, { Autostart.enabled = it; on = Autostart.enabled })
+        Row(
+            Modifier.heightIn(min = 48.dp).toggleable(on, role = Role.Switch, onValueChange = { Autostart.enabled = it; on = Autostart.enabled }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Switch(on, onCheckedChange = null)
             Text("Start Kvick when you sign in to Windows", modifier = Modifier.padding(start = 12.dp))
         }
     } else {
@@ -197,6 +205,25 @@ private fun GeneralPage(app: App) {
     Section("Files")
     Hint("Settings, your rules.toml and the history are in ${app.store.dir}. rules.toml is the same format as on Android.")
     OutlinedButton(onClick = { runCatching { Desktop.getDesktop().open(app.store.dir) } }) { Text("Open the folder") }
+}
+
+/** Says that saved files could not be read and were set aside, or that the last save failed. */
+@Composable
+private fun FileProblems(store: Store) {
+    var damaged by remember { mutableStateOf(store.settings.damaged) }
+    store.saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (damaged.isEmpty()) return
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Some saved data could not be read", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Kvick started over without it. The unreadable file is kept in Kvick's folder as " +
+                    "${damaged.sorted().joinToString { "$it.bad" }}. Your rules are not affected.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            OutlinedButton(onClick = { store.dismissDamaged(); damaged = emptySet() }) { Text("OK") }
+        }
+    }
 }
 
 /** Click, then press the new shortcut. Esc cancels. */
@@ -271,8 +298,11 @@ private fun PackPage(app: App, pack: RulesFile, back: () -> Unit) {
     Heading(name)
     pack.pack?.description?.takeIf { it.isNotBlank() }?.let { Hint(it) }
     var enabled by remember(name) { mutableStateOf(name !in store.settings.disabledPacks) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Switch(enabled, { enabled = it; store.setPackEnabled(name, it) })
+    Row(
+        Modifier.heightIn(min = 48.dp).toggleable(enabled, role = Role.Switch, onValueChange = { enabled = it; store.setPackEnabled(name, it) }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Switch(enabled, onCheckedChange = null)
         Text("Use this pack", modifier = Modifier.padding(start = 12.dp))
     }
     if (!enabled) Hint("Its commands are off on this computer. Its triggers stay reserved, so your own rules can still use them.")
@@ -288,11 +318,7 @@ private fun PackPage(app: App, pack: RulesFile, back: () -> Unit) {
                 if (usesIndex && store.indexOwners.isNotEmpty()) {
                     indexState = "Updating the repository index…"
                     scope.launch {
-                        indexState = withContext(Dispatchers.IO) {
-                            runCatching { GithubIndex.fetch(store.indexOwners) }
-                                .map { store.saveIndex(it); indexSummary(it) }
-                                .getOrElse { it.message ?: it.toString() }
-                        }
+                        indexState = indexSummary(withContext(Dispatchers.IO) { store.refreshIndex(force = true) })
                     }
                 }
             }) { Text("Save") }
@@ -375,9 +401,28 @@ private fun AboutPage() {
     }
 }
 
-internal fun indexSummary(i: RepoIndex): String =
-    if (i.updated == 0L) "No repositories indexed yet."
-    else "${i.repos.size} repositories, updated ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(i.updated))}."
+/** How large and how old the repository index is, and what is wrong with the owners that could not be fetched. */
+internal fun indexSummary(i: RepoIndex): String {
+    fun time(at: Long) = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(at))
+    val lines = mutableListOf(
+        when {
+            i.updated == 0L -> "No repositories indexed yet."
+            i.repos.size == 1 -> "1 repository, updated ${time(i.updated)}."
+            else -> "${i.repos.size} repositories, updated ${time(i.updated)}."
+        },
+    )
+    i.owners.values.firstOrNull { it.rateLimited }
+        ?.let { lines += "GitHub takes no more requests from this network right now. Kvick tries again after ${time(it.next)}." }
+    i.owners.forEach { (owner, f) ->
+        when {
+            f.failure == null || f.rateLimited -> {}
+            f.notFound -> lines += "$owner: not found on GitHub. Check the spelling."
+            f.failure == OwnerFetch.NO_ANSWER -> lines += "$owner: no answer from GitHub. Kvick tries again after ${time(f.next)}."
+            else -> lines += "$owner: GitHub answered with error ${f.failure}. Kvick tries again after ${time(f.next)}."
+        }
+    }
+    return lines.joinToString("\n")
+}
 
 /** A `list` setting as its entries, each changed or removed on its own, and a field to add one. Saved comma separated. */
 @Composable

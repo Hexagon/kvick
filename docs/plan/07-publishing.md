@@ -165,9 +165,13 @@ Policyfrågor att förbereda svar på:
 
 ## Checklista per release
 
-- [ ] `CHANGELOG.md`: flytta *Unreleased* till `## x.y.z`.
+- [ ] `CHANGELOG.md`: flytta *Unreleased* till `## x.y.z`. CI läser versionen därifrån, så den står ingen annanstans.
+- [ ] Changelog för butikerna: `android/fastlane/metadata/android/{en-US,sv-SE}/changelogs/<versionCode>.txt`.
+  `scripts/version.sh` skriver versionCode, och CI-jobbet `release-ready` är rött tills båda finns (inte för betor).
 - [ ] `scripts/sync-rules.sh`, så att paketen följer kvick-rules.
 - [ ] `./gradlew :core:jvmTest :android:app:lintPlayDebug :android:app:lintFossDebug` är grönt.
+- [ ] CI på main är grön, även `android-release`: den bygger release-APK:erna (R8), startar dem i en emulator genom
+  varje ingång och använder dem (`android/smoke/smoke.py`). Starttiden står i jobbets sammanfattning.
 - [ ] Tagga `vX.Y.Z` och pusha, och kontrollera att release-workflowen är grön.
 - [ ] Testa den signerade APK:n på en telefon.
 - [ ] Play: ladda upp AAB:n till internt spår och befordra.

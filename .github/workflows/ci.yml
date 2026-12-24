@@ -8,15 +8,43 @@ permissions:
   contents: read
 
 jobs:
+  # What a release needs, checked before the tag. The version is the newest one in CHANGELOG.md.
+  release-ready:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Version from CHANGELOG.md
+        id: v
+        run: |
+          scripts/version.sh >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+      - name: The release has a changelog for the stores, in both languages
+        if: ${{ !contains(steps.v.outputs.name, '-') }}
+        env:
+          CODE: ${{ steps.v.outputs.code }}
+        run: |
+          for lang in en-US sv-SE; do
+            f="android/fastlane/metadata/android/$lang/changelogs/$CODE.txt"
+            [ -s "$f" ] || { echo "Missing or empty: $f"; exit 1; }
+          done
+      # A tag can be moved to other code, also in the job that holds the signing key. Dependabot updates the commits.
+      - name: Actions are pinned to commits
+        run: |
+          if grep -nE '^[ -]*uses:' .github/workflows/*.yml | grep -vE 'uses: ([^@ ]+@[0-9a-f]{40} # v[0-9.]+|\./.*)$'; then
+            echo "Pin to a commit, with the version after it: owner/action@<40 hex digits> # v1.2.3"; exit 1
+          fi
+
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: The bundled rules match kvick-rules' registry
         run: |
           python3 - <<'PY'
@@ -29,27 +57,89 @@ jobs:
           PY
       - name: Engine tests, lint and both builds
         run: ./gradlew :core:jvmTest :core:compileKotlinJs :android:app:lintPlayDebug :android:app:lintFossDebug :android:app:assemblePlayDebug :android:app:assembleFossDebug :desktop:test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: debug-apks
           path: android/app/build/outputs/apk/*/debug/*.apk
           retention-days: 14
 
-  # The Windows app, built where it runs: jpackage cannot build a Windows app on Linux. The zip is kept for testing.
-  windows:
-    runs-on: windows-latest
+  # The build users get, minified by R8, and the only place the Android app is started before a release: both release
+  # APKs are built, installed on an emulator and used (android/smoke/smoke.py). Signed with a key made here and thrown
+  # away, since an unsigned APK cannot be installed; the real key is only in release.yml.
+  android-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_AVD_HOME: /home/runner/avd
+      IMAGE: system-images;android-36;google_apis;x86_64
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :desktop:test :desktop:createDistributable :desktop:packageMsi "-Pkvick.versionName=0.1.4"
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Build the release APKs, and the bundle for Google Play
+        env:
+          KVICK_KEYSTORE: ${{ runner.temp }}/throwaway.jks
+          KVICK_KEYSTORE_PASSWORD: throwaway
+          KVICK_KEY_ALIAS: throwaway
+          KVICK_KEY_PASSWORD: throwaway
+        run: |
+          keytool -genkeypair -keystore "$KVICK_KEYSTORE" -storepass throwaway -keypass throwaway -alias throwaway \
+            -keyalg RSA -keysize 2048 -validity 1 -dname CN=ci
+          ./gradlew :android:app:assemblePlayRelease :android:app:assembleFossRelease :android:app:bundlePlayRelease
+      - name: Install the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$sdk/sdkmanager" --install emulator platform-tools "$IMAGE" > sdk.log 2>&1 || { tail -20 sdk.log; exit 1; }
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$sdk/avdmanager" create avd -n smoke -k "$IMAGE" -d pixel_7
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Start and use both apps
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 emulator.log; exit 1; }
+          adb shell wm size 1080x2160
+          adb shell wm density 420
+          # Neither the keyboard's introduction to handwriting nor another app's crash dialog may cover Kvick.
+          adb shell settings put secure stylus_handwriting_enabled 0
+          adb shell settings put global hide_error_dialogs 1
+          sleep 20
+          for flavor in play foss; do
+            python3 android/smoke/smoke.py "android/app/build/outputs/apk/$flavor/release/app-$flavor-release.apk" "smoke/$flavor"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: smoke
+          # With R8's mapping, to read the stack trace of a crash.
+          path: |
+            smoke
+            android/app/build/outputs/mapping/*/mapping.txt
+          retention-days: 14
+
+  # The Windows app, built where it runs: jpackage cannot build a Windows app on Linux. The zip is kept for testing.
+  windows:
+    needs: release-ready
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.release-ready.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - run: ./gradlew :desktop:test :desktop:createDistributable :desktop:packageMsi "-Pkvick.versionName=$env:VERSION"
       - name: Zip, MSI and checksums, as the release does
         shell: pwsh
-        run: ./scripts/package-windows.ps1 -Version 0.1.4
-      - uses: actions/upload-artifact@v4
+        run: ./scripts/package-windows.ps1 -Version $env:VERSION
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: kvick-windows
           path: desktop/build/compose/binaries/main/app/Kvick
@@ -59,16 +149,16 @@ jobs:
   rules-head:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: Hexagon/kvick-rules
           path: _rules
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - run: ./gradlew :core:jvmTest --tests '*ExamplesTest*'
         env:
           KVICK_RULES_DIR: ${{ github.workspace }}/_rules/packs

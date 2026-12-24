@@ -1,7 +1,6 @@
 package io.github.hexagon.kvick.desktop
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -41,6 +41,9 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -187,7 +190,7 @@ private fun Launcher(app: App, onHeight: (Int) -> Unit) {
         ) {
             Column {
                 Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text("›", Modifier.clearAndSetSemantics {}, color = MaterialTheme.colorScheme.primary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(12.dp))
                     Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
                         if (text.isEmpty()) {
@@ -203,7 +206,7 @@ private fun Launcher(app: App, onHeight: (Int) -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurface,
                             ),
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            modifier = Modifier.fillMaxWidth().focusRequester(focus).onPreviewKeyEvent { e ->
+                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Command" }.focusRequester(focus).onPreviewKeyEvent { e ->
                                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                 when {
                                     e.key == Key.Escape -> { app.hide(); true }
@@ -216,7 +219,9 @@ private fun Launcher(app: App, onHeight: (Int) -> Unit) {
                             },
                         )
                     }
-                    TextButton(onClick = { app.openSettings() }) { Text("⚙", fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    TextButton(onClick = { app.openSettings() }) {
+                        Text("⚙", Modifier.clearAndSetSemantics { contentDescription = "Kvick settings" }, fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 store.rulesError?.let { Line("Your rules.toml has an error, so only the defaults are used: $it", error = true) }
                 message?.let { Line(it, error = false) }
@@ -258,7 +263,9 @@ private fun ResultRow(c: Candidate, selected: Boolean, onClick: () -> Unit) {
                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent,
                 RoundedCornerShape(8.dp),
             )
-            .clickable(onClick = onClick)
+            .selectable(selected, onClick = onClick)
+            // Compose on the desktop passes on names and selection, but no state description.
+            .semantics { if (selected) contentDescription = "${c.title}, ${c.subtitle}, Enter runs this" }
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start,
@@ -275,7 +282,7 @@ private fun ResultRow(c: Candidate, selected: Boolean, onClick: () -> Unit) {
         }
         if (selected) {
             Spacer(Modifier.width(8.dp))
-            Text("↵", color = MaterialTheme.colorScheme.primary)
+            Text("↵", Modifier.clearAndSetSemantics {}, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

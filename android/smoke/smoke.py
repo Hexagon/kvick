@@ -150,7 +150,7 @@ def smoke():
     step("MAIN: the saved shortcut, after a restart")
     box("MAIN", "-c android.intent.category.LAUNCHER")
     type_text("smoke")
-    find("https://example.com/smoke")
+    find(r"^example\.com/smoke$")  # The list leaves out https://.
 
     step("ASSIST: type a command of a pack")
     box("ASSIST")

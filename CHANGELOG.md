@@ -5,6 +5,11 @@
 - Import and export under *Your rules*: save your rules to a file or share them, and import a file or pasted text, such
   as a copy from another device, a friend's rules or a pack. You see what each part opens and what it would replace,
   and pick what to add; nothing of yours is replaced unless you pick it. No new permissions. Also on Windows.
+- Rules and shortcuts open web links, maps, calls, messages and other apps' own links (`spotify:`), and no longer files,
+  scripts or paths. An import shows links that are not web links and does not pick them for you.
+- A shortcut written in `rules.toml` without `https://` (`hn = "news.ycombinator.com"`) works.
+- Android: stricter checks of what other apps may ask of Kvick. A link that the phone refuses shows a message instead of
+  closing Kvick.
 - The GitHub repository index keeps working when something goes wrong: a misspelled or deleted owner no longer stops the
   others from being updated, an owner that fails keeps the repositories it had, and Kvick waits before it asks again
   (an hour, a day for an owner that does not exist, or until GitHub's request limit resets) in place of asking each time it

@@ -28,7 +28,7 @@ class Kvick(
         found += setupRows(text)
         found += appMatches(text)
         found += history(text, now)
-        val ranked = found
+        val ranked = found.mapNotNull(::openable)
             .map { it.copy(score = it.score + boost(it.target.key, text, now)) }
             .groupBy { sameTarget(it.target) }
             // Keep the best score, but the most specific source: a rule found again through history is a rule.
@@ -37,6 +37,15 @@ class Kvick(
             .take(limit - 1)
         return ranked + webSearch(text)
     }
+
+    /** [c], or a row that says why a link in the rules is not opened ([Links]); null for an earlier use of one. */
+    private fun openable(c: Candidate): Candidate? = when {
+        !blocked(c.target) -> c
+        c.source == Candidate.Source.HISTORY -> null
+        else -> c.copy(subtitle = Links.BLOCKED_MESSAGE, target = Target.Notice(Links.BLOCKED_MESSAGE))
+    }
+
+    private fun blocked(t: Target) = t is Target.Open && Links.kind(t.uri) == Links.Kind.BLOCKED
 
     /**
      * What makes two candidates the same row: their key, with the host in lower case, and all of a GitHub link, where
@@ -68,7 +77,8 @@ class Kvick(
 
     private fun aliases(text: String): List<Candidate> {
         val lower = text.lowercase()
-        return rules.aliases.filterKeys { it.startsWith(lower) }.mapNotNull { (name, value) ->
+        return rules.aliases.filterKeys { it.startsWith(lower) }.mapNotNull { (name, written) ->
+            val value = RulesEditor.aliasValue(written)
             val score = if (name == lower) 100.0 else 40.0 + 10.0 * lower.length / name.length
             if (value.startsWith(Shortcut.APP_SCHEME)) {
                 val id = value.removePrefix(Shortcut.APP_SCHEME)
@@ -176,6 +186,7 @@ class Kvick(
     }
 
     private fun recent(now: Long, limit: Int): List<Candidate> = usage.entries.values
+        .filter { !blocked(it.target) }
         .map { Candidate(it.title, it.subtitle, it.target, usage.frecency(it.target.key, now), Candidate.Source.HISTORY) }
         .sortedByDescending { it.score }
         .take(limit)
@@ -184,8 +195,9 @@ class Kvick(
         8.0 * ln(1.0 + usage.frecency(key, now)) + 15.0 * usage.inputMatch(key, text)
 
     private fun webSearch(text: String): Candidate {
-        val template = rules.defaults["search_url"] ?: "https://www.google.com/search?q={q|join:+}"
-        val uri = Template.fill(template, mapOf("q" to text.split(Regex("\\s+"))))
+        val words = mapOf("q" to text.split(Regex("\\s+")))
+        val uri = rules.defaults["search_url"]?.let { Template.fill(it, words) }?.takeIf { Links.kind(it) != Links.Kind.BLOCKED }
+            ?: Template.fill("https://www.google.com/search?q={q|join:+}", words)
         return Candidate("Search the web for “$text”", display(uri), Target.Open(uri), 0.0, Candidate.Source.SEARCH)
     }
 

@@ -174,4 +174,36 @@ class RulesImportTest {
         assertFailsWith<RulesException> { plan(theirs, text = "[alias") }
         assertEquals(emptyList(), plan(" \n").items)
     }
+
+    @Test fun linksThatAreNotWebLinksAreNotPicked() {
+        val text = """
+            |[defaults]
+            |search_url = "file:///{q}"
+            |[alias]
+            |web = "https://a.example"
+            |app = "app:com.example"
+            |sp = "spotify:home"
+            |doc = "file:///x"
+            |[[rule]]
+            |trigger = "r"
+            |args = "a"
+            |open = "https://r.example/{a}"
+            |[[rule]]
+            |trigger = "r"
+            |pattern = "{a} {b}"
+            |open = "file:///{a}/{b}"
+            |[[rule]]
+            |trigger = "v"
+            |args = "a"
+            |open = "{a}"
+            |""".trimMargin()
+        val p = plan(text, text = "")
+        assertEquals(setOf("SHORTCUT:web", "SHORTCUT:app"), p.suggested)
+        assertEquals(setOf("SHORTCUT:doc", "COMMAND:r", "DEFAULT:search_url"), p.items.filter { it.blocked }.map { it.key }.toSet())
+        // Picked anyway, also into an untouched file: the blocked ones stay out.
+        val file = RulesEditor.read(RulesImport.apply("", p, p.items.map { it.key }.toSet(), untouched = true))!!
+        assertEquals(setOf("web", "app", "sp"), file.alias.keys)
+        assertEquals(listOf("v"), file.rule.map { it.trigger })
+        assertEquals(emptyMap(), file.defaults)
+    }
 }

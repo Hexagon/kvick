@@ -1,5 +1,6 @@
 package io.github.hexagon.kvick.core
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** One rules file, as written in TOML: the user's rules.toml or a pack from kvick-rules. */
@@ -78,53 +79,62 @@ sealed interface Target {
     val key: String
 
     @Serializable
+    @SerialName("open")
     data class Open(val uri: String) : Target {
         override val key get() = uri
     }
 
     @Serializable
+    @SerialName("timer")
     data class Timer(val seconds: Long) : Target {
         override val key get() = "timer:$seconds"
     }
 
     /** Sets an alarm on the device's clock app, at [hour]:[minute], with an optional [label]. */
     @Serializable
+    @SerialName("alarm")
     data class Alarm(val hour: Int, val minute: Int, val label: String? = null) : Target {
         override val key get() = "alarm:${ClockTime.format(hour, minute)}"
     }
 
     /** Opens a page of the device's settings: an id from [SettingsPages], `""` or `app:<id>`. */
     @Serializable
+    @SerialName("settings")
     data class Settings(val page: String) : Target {
         override val key get() = "settings:$page"
     }
 
     /** Starts an installed app; [id] is its package on Android. */
     @Serializable
+    @SerialName("app")
     data class App(val id: String) : Target {
         override val key get() = "${Shortcut.APP_SCHEME}$id"
     }
 
     /** Adds `name = value` to the user's aliases (`add juicessh as j`). Never recorded as a use. */
     @Serializable
+    @SerialName("add-alias")
     data class AddAlias(val name: String, val value: String, val label: String) : Target {
         override val key get() = "add-alias:$name=$value"
     }
 
     /** Opens the settings of a pack, for a setting its rules need ([Setting.required]). */
     @Serializable
+    @SerialName("configure")
     data class Configure(val pack: String) : Target {
         override val key get() = "configure:$pack"
     }
 
     /** An answer shown in the list ([Answer]): running it copies [text] to the clipboard. Never recorded as a use. */
     @Serializable
+    @SerialName("copy")
     data class Copy(val text: String) : Target {
         override val key get() = "copy:$text"
     }
 
     /** Runs nothing: tells the user why (a shortcut that cannot be added, for example). */
     @Serializable
+    @SerialName("notice")
     data class Notice(val message: String) : Target {
         override val key get() = "notice:$message"
     }

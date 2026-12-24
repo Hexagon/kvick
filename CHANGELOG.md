@@ -15,6 +15,10 @@
   (an hour, a day for an owner that does not exist, or until GitHub's request limit resets) in place of asking each time it
   opens. The *github* pack's settings say what is wrong. On Windows the index is also updated while Kvick keeps running,
   not only when it starts.
+- Your rules, settings and history are safer. `rules.toml` is replaced in one step, so a crash or a full disk while
+  saving leaves the old file whole. Settings or a history that cannot be read are kept as `settings.json.bad` or
+  `usage.json.bad`, and the settings say so, in place of silently starting over. One unreadable entry no longer takes
+  the whole history with it. A save that fails says so. *Clear history* removes `usage.json.bad` too.
 
 ## 0.1.4
 

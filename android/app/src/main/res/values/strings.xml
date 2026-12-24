@@ -10,6 +10,10 @@
     <string name="copied">Copied %1$s</string>
     <string name="rules_error">Your rules.toml has an error, so only the defaults are used: %1$s</string>
 
+    <string name="damaged_title">Some saved data could not be read</string>
+    <string name="damaged_text">Kvick started over without it. The unreadable file is kept in the app\'s storage as %1$s. Your rules are not affected.</string>
+    <string name="damaged_ok">OK</string>
+
     <string name="open_title">Opening Kvick</string>
     <string name="open_choose">Pick one way to open Kvick. One is enough; the rest are extras.</string>
     <string name="open_gesture_title">1. The assistant gesture (recommended)</string>

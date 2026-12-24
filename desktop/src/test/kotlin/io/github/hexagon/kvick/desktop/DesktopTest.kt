@@ -106,6 +106,66 @@ class DesktopTest {
     }
 
     @Test
+    fun filesSavedBy014AreRead() {
+        val dir = Files.createTempDirectory("kvick").toFile()
+        dir.resolve("settings.json").writeText(
+            """{"hotkey":"Alt+Win+K","values":{"github_owner":"hexagon"},"disabledPacks":["maps"],"onboarded":true}""",
+        )
+        dir.resolve("usage.json").writeText(
+            """{"entries":{"https://a.example":{"target":{"type":"io.github.hexagon.kvick.core.Target.Open","uri":"https://a.example"},
+                "title":"A","subtitle":"a.example","times":[1],"inputs":["zz a"]}}}""",
+        )
+        val store = Store(dir)
+        assertEquals(Settings("Alt+Win+K", mapOf("github_owner" to "hexagon"), setOf("maps"), true), store.settings)
+        assertEquals(Target.Open("https://a.example"), store.engine().top("zz a", 2)?.target)
+        assertEquals(setOf("settings.json", "usage.json"), dir.list()!!.toSet())
+    }
+
+    @Test
+    fun aDamagedFileIsKeptAndSaid() {
+        val dir = Files.createTempDirectory("kvick").toFile()
+        dir.resolve("settings.json").writeText("{\"hotkey\":\"Alt")
+        dir.resolve("usage.json").writeText("")
+        assertEquals(setOf("settings.json", "usage.json"), Store(dir).settings.damaged)
+        assertEquals("{\"hotkey\":\"Alt", dir.resolve("settings.json.bad").readText())
+
+        val store = Store(dir)
+        assertEquals(setOf("settings.json", "usage.json"), store.settings.damaged, "still said after a restart")
+        store.dismissDamaged()
+        assertEquals(emptySet(), Store(dir).settings.damaged)
+        assertTrue(dir.resolve("settings.json.bad").exists())
+        store.clearHistory()
+        assertFalse(dir.resolve("usage.json.bad").exists(), "clearing the history clears all of it")
+    }
+
+    @Test
+    fun aSaveThatFailsLeavesTheOldFile() {
+        val dir = Files.createTempDirectory("kvick").toFile()
+        val store = Store(dir)
+        val rules = "[alias]\nn = \"https://example.com\"\n"
+        assertNull(store.saveRules(rules))
+        dir.resolve("rules.toml.tmp").mkdir() // The new file cannot be written.
+        assertNotNull(store.saveRules("[alias]\nm = \"https://example.com\"\n"))
+        assertNotNull(store.saveError)
+        assertEquals(rules, store.readRules())
+        assertNull(store.saveRules("[alias]\nm = \"https://example.com\"\n"), "it works again")
+        assertNull(store.saveError)
+    }
+
+    @Test
+    fun rulesMayBeALink() {
+        val real = Files.createTempDirectory("synced").resolve("rules.toml")
+        real.toFile().writeText("")
+        val dir = Files.createTempDirectory("kvick")
+        // Windows lets only some users create links.
+        if (runCatching { Files.createSymbolicLink(dir.resolve("rules.toml"), real) }.isFailure) return
+        val rules = "[alias]\nn = \"https://example.com\"\n"
+        assertNull(Store(dir.toFile()).saveRules(rules))
+        assertTrue(Files.isSymbolicLink(dir.resolve("rules.toml")))
+        assertEquals(rules, real.toFile().readText())
+    }
+
+    @Test
     fun filesAreNotOpened() {
         for (uri in listOf("file:///tmp/x", "\\\\host\\x", "C:\\x", "/tmp/x", "x")) assertFalse(Runner.open(uri), uri)
     }

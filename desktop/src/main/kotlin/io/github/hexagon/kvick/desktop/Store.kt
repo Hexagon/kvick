@@ -19,6 +19,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 @Serializable
 data class Settings(
@@ -30,6 +34,8 @@ data class Settings(
     val disabledPacks: Set<String> = emptySet(),
     /** False until the settings have been shown once, on the first start. */
     val onboarded: Boolean = false,
+    /** Files that could not be read and were set aside as `<name>.bad`; the settings say so until the user has seen it. */
+    val damaged: Set<String> = emptySet(),
 )
 
 /**
@@ -40,6 +46,13 @@ data class Settings(
 class Store(val dir: File = defaultDir()) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
 
+    /** Files [read] could not read, until [settings] has them. Declared before everything that is read. */
+    private val unreadable = mutableSetOf<String>()
+
+    /** Why the last save failed, until one succeeds. */
+    @Volatile var saveError: String? = null
+        private set
+
     private val settingsFile = File(dir, "settings.json")
     val rulesFile = File(dir, "rules.toml")
     private val usageFile = File(dir, "usage.json")
@@ -49,7 +62,7 @@ class Store(val dir: File = defaultDir()) {
         dir.mkdirs()
     }
 
-    @Volatile var settings: Settings = read(settingsFile) ?: Settings()
+    @Volatile var settings: Settings = read(settingsFile) { json.decodeFromString<Settings>(it) } ?: Settings()
         private set
 
     val indexOwners: List<String>
@@ -57,9 +70,9 @@ class Store(val dir: File = defaultDir()) {
             // Unset: the user's own repositories, so `gh h s` finds hexagon/spotweb without a second setting.
             .ifEmpty { listOfNotNull(settings.values["github_owner"]?.trim()?.takeIf { it.isNotEmpty() }) }
 
-    @Volatile var index: RepoIndex = read(indexFile) ?: RepoIndex()
+    @Volatile var index: RepoIndex = readIndex()
         private set
-    @Volatile private var usage: Usage = read(usageFile) ?: Usage()
+    @Volatile private var usage: Usage = read(usageFile, Usage::decode) ?: Usage()
 
     /** The problem with the user's rules.toml, if it does not parse; the defaults are used meanwhile. */
     @Volatile var rulesError: String? = null
@@ -73,6 +86,13 @@ class Store(val dir: File = defaultDir()) {
     val registry: Registry by lazy { Registry.parse(resource("triggers.toml")) }
 
     @Volatile private var engine: Kvick? = null
+
+    init {
+        if (unreadable.isNotEmpty()) saveSettings(settings.copy(damaged = settings.damaged + unreadable))
+    }
+
+    /** The user has seen that files were set aside; they stay. */
+    fun dismissDamaged() = saveSettings(settings.copy(damaged = emptySet()))
 
     /** The installed apps, read in the background by [loadApps]; empty until then. */
     @Volatile var apps: List<InstalledApp> = emptyList()
@@ -137,7 +157,7 @@ class Store(val dir: File = defaultDir()) {
         } catch (e: RulesException) {
             return e.message
         }
-        rulesFile.writeText(text)
+        writeText(rulesFile, text)?.let { return it }
         engine = null
         return null
     }
@@ -189,21 +209,56 @@ class Store(val dir: File = defaultDir()) {
     fun clearHistory() {
         usage = Usage()
         write(usageFile, usage)
+        bad(usageFile).delete()
         engine = null
     }
 
-    private inline fun <reified T> read(f: File): T? = try {
-        if (f.exists()) json.decodeFromString<T>(f.readText()) else null
+    /**
+     * Reads a saved file. One that cannot be read is kept as `<name>.bad`, since the next save would write over it,
+     * and noted in [Settings.damaged]; null then, and if there is no file.
+     */
+    private fun <T> read(f: File, decode: (String) -> T): T? = try {
+        if (f.exists()) decode(f.readText()) else null
     } catch (_: Exception) {
+        try {
+            Files.move(f.toPath(), bad(f).toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } catch (_: IOException) {
+            // It stays where it is, and the defaults are used.
+        }
+        unreadable += f.name
         null
     }
 
+    /** The repository index is fetched again if it cannot be read, so it is not kept. */
+    private fun readIndex(): RepoIndex =
+        runCatching { json.decodeFromString<RepoIndex>(indexFile.readText()) }.getOrDefault(RepoIndex())
+
+    private fun bad(f: File) = File(f.parentFile, f.name + ".bad")
+
     private inline fun <reified T> write(f: File, value: T) {
-        val tmp = File(f.parentFile, f.name + ".tmp")
-        tmp.writeText(json.encodeToString(value))
-        if (!tmp.renameTo(f)) {
-            f.delete()
-            tmp.renameTo(f)
+        writeText(f, json.encodeToString(value))
+    }
+
+    /**
+     * Replaces the file in one step, once the new one is safely on disk: a crash or a full disk leaves the old file
+     * whole. Returns the error if it could not be saved, which the settings also show ([saveError]).
+     */
+    @Synchronized
+    private fun writeText(f: File, text: String): String? {
+        // The file itself if this is a link to it, as rules.toml may be to a synced folder.
+        val real = f.canonicalFile
+        val tmp = File(real.parentFile, real.name + ".tmp")
+        return try {
+            FileOutputStream(tmp).use {
+                it.write(text.toByteArray())
+                it.fd.sync()
+            }
+            Files.move(tmp.toPath(), real.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            saveError = null
+            null
+        } catch (e: IOException) {
+            tmp.delete()
+            "${f.name} could not be saved: ${e.message}".also { saveError = it }
         }
     }
 

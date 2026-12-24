@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -41,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -327,11 +330,14 @@ private fun ModelPage(store: Store, modelCheck: ModelCheck?, setCheck: (ModelChe
     val modelStatus = modelCheck?.status
     var useModel by remember { mutableStateOf(store.settings.useModel) }
     if (Models.HAS_MODEL) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.material3.Switch(useModel, {
+        Row(
+            Modifier.heightIn(min = 48.dp).toggleable(useModel, role = Role.Switch, onValueChange = {
                 useModel = it
                 store.saveSettings(store.settings.copy(useModel = it))
-            })
+            }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Switch(useModel, onCheckedChange = null)
             Text(stringResource(R.string.model_use), modifier = Modifier.padding(start = 12.dp))
         }
     }

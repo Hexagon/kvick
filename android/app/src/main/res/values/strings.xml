@@ -165,6 +165,7 @@
     <string name="rules_save">Save</string>
     <string name="rules_help">Syntax</string>
 
+    <string name="enter_runs">Enter runs this</string>
     <string name="thinking">Asking the on-device model…</string>
     <string name="make_rule">Make a rule for “%1$s”</string>
     <string name="make_rule_sub">The on-device model writes one; you see it before it is added.</string>

@@ -156,6 +156,9 @@ def smoke():
     box("ASSIST")
     type_text("w typesetting")
     find(r"wikipedia\.org/w/index\.php\?search=typesetting")
+    # For a screen reader: the first row has one name, title and description, and the settings button is not "⚙".
+    find(r"wikipedia\.org/w/index\.php\?search=typesetting, .+")
+    find("^Kvick settings$")
 
     step("PROCESS_TEXT, SEND and WEB_SEARCH: opened with text")
     box("PROCESS_TEXT", f"-t text/plain --es {ACTION.replace('action', 'extra')}PROCESS_TEXT '5 km to mi'")

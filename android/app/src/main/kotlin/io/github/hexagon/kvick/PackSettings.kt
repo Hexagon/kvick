@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -89,8 +92,11 @@ fun PackScreen(store: Store, pack: RulesFile, onBack: () -> Unit) {
         pack.pack?.description?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         val name = pack.pack?.name.orEmpty()
         var enabled by remember { mutableStateOf(name !in store.settings.disabledPacks) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.material3.Switch(enabled, { enabled = it; store.setPackEnabled(name, it) })
+        Row(
+            Modifier.heightIn(min = 48.dp).toggleable(enabled, role = Role.Switch, onValueChange = { enabled = it; store.setPackEnabled(name, it) }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Switch(enabled, onCheckedChange = null)
             Text(stringResource(R.string.pack_use), modifier = Modifier.padding(start = 12.dp))
         }
         if (!enabled) Text(stringResource(R.string.pack_off_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

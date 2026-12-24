@@ -19,6 +19,10 @@
   saving leaves the old file whole. Settings or a history that cannot be read are kept as `settings.json.bad` or
   `usage.json.bad`, and the settings say so, in place of silently starting over. One unreadable entry no longer takes
   the whole history with it. A save that fails says so. *Clear history* removes `usage.json.bad` too.
+- Kvick works better with a screen reader. The settings button and the buttons that remove a command have names, switches
+  are read with their text, and the best result is read out as it changes, with "Enter runs this". On Android the
+  order is the input box, then the results from the best. On Windows the app now includes Java Access Bridge, which NVDA
+  and JAWS need.
 
 ## 0.1.4
 

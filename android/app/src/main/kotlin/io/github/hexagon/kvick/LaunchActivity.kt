@@ -278,7 +278,7 @@ private fun Launcher(
     val makeRuleTitle = stringResource(R.string.make_rule, text)
     val makeRuleSub = stringResource(if (modelReady) R.string.make_rule_sub else R.string.make_rule_draft_sub)
     // Opened with text (selected, shared or a web search), the results are empty until the engine has answered.
-    val noRuleMatched = text.isNotBlank() && results.all { it.source == Candidate.Source.SEARCH || it.source == Candidate.Source.HISTORY }
+    val noRuleMatched = text.isNotBlank() && results.isNotEmpty() && results.all { it.source == Candidate.Source.SEARCH || it.source == Candidate.Source.HISTORY }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
 

@@ -160,16 +160,26 @@ def smoke():
     find(r"wikipedia\.org/w/index\.php\?search=typesetting, .+")
     find("^Kvick settings$")
 
-    step("TEMP events")
+    step("TEMP talkback")
+    print(sh("pm list packages | grep -iE 'talkback|accessib|marvin|tts'; dumpsys accessibility | grep -iE 'installed|label|service' | cut -c1-300", check=False))
+    svc = re.search(r"com\.google\.android\.marvin\.talkback/[\w.$]*TalkBackService", sh("dumpsys package com.google.android.marvin.talkback", check=False))
+    svc = svc.group() if svc else "com.android.systemui.accessibility.accessibilitymenu/.AccessibilityMenuService"
+    print("SVC", svc)
+    sh(f"settings put secure enabled_accessibility_services {svc}; settings put secure accessibility_enabled 1", check=False)
+    sh("setprop log.tag.talkback VERBOSE; setprop log.tag VERBOSE", check=False)
+    time.sleep(8)
+    sh("dumpsys accessibility | head -60")
     box("ASSIST")
-    find("^Kvick settings$")
-    ev = subprocess.Popen(["adb", "shell", "timeout 25 uiautomator events"], stdout=subprocess.PIPE)
-    time.sleep(6)
-    sh("input text w%skotlin")
-    out = ev.communicate(timeout=60)[0].decode(errors="replace")
-    for l in out.splitlines():
-        if PKG in l:
-            print("EV", l[:900])
+    time.sleep(5)
+    sh("logcat -c")
+    sh("input text w%skotlin", check=False)
+    time.sleep(8)
+    for l in sh("logcat -d", check=False).splitlines():
+        if re.search(r"talkback|Enter runs|TYPE_WINDOW_CONTENT|SpeechC|utterance", l, re.I):
+            print("EV", l[:700])
+    (OUT / "tb").parent.mkdir(exist_ok=True, parents=True)
+    sh("settings put secure enabled_accessibility_services ''; settings put secure accessibility_enabled 0", check=False)
+    time.sleep(3)
 
     step("PROCESS_TEXT, SEND and WEB_SEARCH: opened with text")
     box("PROCESS_TEXT", f"-t text/plain --es {ACTION.replace('action', 'extra')}PROCESS_TEXT '5 km to mi'")

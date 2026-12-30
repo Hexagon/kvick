@@ -72,5 +72,5 @@ jpackage kan inte bygga för ett annat OS, så Windows-paketen byggs på `window
   slutliga. 0.1.0-beta.6 blir 0.1.6, 0.1.0 blir 0.1.99. `upgradeUuid` får aldrig ändras.
 - Lokalt: `./gradlew :desktop:run` (även på Linux, utan global snabbtangent) och `:desktop:test`.
 
-Kvar: kodsignering (annars varnar SmartScreen), winget-manifest, och att mäta storleken (runt 60 MB zippat, mest
+Kvar: kodsignering (annars varnar SmartScreen), och att mäta storleken (runt 60 MB zippat, mest
 Java-runtime och Skia).

@@ -33,11 +33,22 @@ can stay off. Signature check and details:
 
 ### Windows (preview)
 
-1. From the same release, download `kvick-<version>-windows.msi` (installs for you only, no admin rights) or the
-   portable `kvick-<version>-windows.zip` (unzip anywhere, run `Kvick.exe`).
-2. SmartScreen warns because the app is not code-signed yet: **More info → Run anyway**.
-3. Kvick goes to the tray. Press **Ctrl+Alt+K** anywhere to open it; change the shortcut in its settings.
+With [winget](https://learn.microsoft.com/windows/package-manager/winget/), in a terminal:
 
+```powershell
+winget install Hexagon.Kvick
+```
+
+Then start Kvick from the Start menu. Update with `winget upgrade Hexagon.Kvick`.
+
+Or by hand:
+
+1. From the [latest release](https://github.com/Hexagon/kvick/releases), download `kvick-<version>-windows.msi`
+   (installs for you only, no admin rights) or the portable `kvick-<version>-windows.zip` (unzip anywhere, run
+   `Kvick.exe`).
+2. SmartScreen warns because the app is not code-signed yet: **More info → Run anyway**.
+
+Kvick goes to the tray. Press **Ctrl+Alt+K** anywhere to open it; change the shortcut in its settings.
 Windows 10 or 11, 64-bit.
 
 ## Repositories

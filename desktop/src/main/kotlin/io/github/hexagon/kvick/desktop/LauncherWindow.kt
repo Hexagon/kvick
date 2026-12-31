@@ -41,6 +41,7 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -131,7 +132,10 @@ private fun Launcher(app: App, onHeight: (Int) -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    // On Windows the shortcut can open the launcher before its window gains focus.
+    if (app.launcherVisible && LocalWindowInfo.current.isWindowFocused) {
+        LaunchedEffect(Unit) { focus.requestFocus() }
+    }
     LaunchedEffect(text) {
         val (found, input) = withContext(Dispatchers.Default) {
             val engine = store.engine()

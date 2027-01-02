@@ -20,7 +20,7 @@ compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
 
-mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version = "1.0.0-beta5" }
+mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version = "1.0.0" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 
 [plugins]
